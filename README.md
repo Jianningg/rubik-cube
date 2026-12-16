@@ -33,11 +33,17 @@ Cube Lab → Rebuild scenes 僅供重建，會覆寫八個場景的手動修改�
 
 在 Assets/Scripts/Cloud/GoogleFormConfig.cs 填入 FormResponseUrl 與四個 Entry 常數，網址使用表單的 /formResponse 路徑，欄位保留 entry. 前綴。重新建置後才會套用到 APK。只送四欄，秒數捨去小數。建議使用暱稱。
 
-先在 GoogleTest 按「送出測試」，確認回覆中新增「測試、簡易、1、1」。成功訊息僅代表 HTTP 請求成功，仍須在回覆分頁核對。再關閉網路驗證錯誤提示。離開成績頁會取消未完成的請求，沒有自動補送。
+先在 GoogleTest 按「送出測試」，確認回覆中新增「測試、簡易、1、1」。成功訊息僅代表 HTTP 請求成功，仍須在回覆分頁核對。再關閉網路驗證錯誤提示。離開成績頁後，背景請求最多持續至原本的 10 秒期限。關閉 App 或失敗時沒有自動補送。
 
 ## 建置
 
-選 Cube Lab → Build Android 輸出 Builds/RubikCube.apk，或 Build GoogleTest 輸出單場景測試包。兩者都使用 Unity 隨附的 JDK、SDK 和 NDK，建置產物不進 Git。真機驗收及錄影清單見 docs。
+Unity 的 Android 建置工具會拒絕含中文字的專案路徑。此專案在 macOS 可直接從根目錄執行下列指令。先儲存所有場景，腳本會複製 Assets、Packages、ProjectSettings 到暫時的英文路徑，用 Unity 2022.3.62f3 建置，再將 APK 與日誌放回 Builds。
+
+```bash
+python3 Tools/build_android.py all
+```
+
+只需遊戲時省略 all。若專案路徑是全英文，也可以選 Cube Lab → Build Android 輸出 Builds/RubikCube.apk，或 Build GoogleTest 輸出獨立測試包 Builds/GoogleTest.apk。兩者使用不同的應用程式識別碼。建置產物不進 Git。真機驗收及錄影清單見 [驗收紀錄](docs/verification.md)。
 
 ## 素材
 

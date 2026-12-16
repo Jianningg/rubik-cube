@@ -7,3 +7,12 @@
 - 一人開發，時程與範圍見 docs。使用繁體中文註解、Coroutine，保持課堂可解釋的寫法。
 - 所有轉動經 CubeRotator.RequestMove，步驟記錄使用世界面。
 - 雲端只使用使用者提供的表單設定。未經確認不要推送至 GitHub。
+
+## 進度
+
+- [x] 八個場景、3D 方塊、全流程、滑動、提示、復原及學習示範。
+- [x] EditMode 43 項與 PlayMode 7 項通過。詳見 docs/verification.md。
+- [ ] 實際 Google 表單寫入、Android 真機驗收及錄影。
+- [ ] GitHub 備份，待明確確認。
+
+- [x] 已產生及驗證遊戲和 GoogleTest 兩個 Android 安裝包。
