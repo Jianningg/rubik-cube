@@ -13,6 +13,8 @@ public class GoogleTestPage : MonoBehaviour
             send.interactable = false;
             status.text = "上傳中…";
             uploader.Send("測試", "簡易", 1, 1, (ok, message) => {
+                if (!status)
+                    return;
                 status.text = message;
                 send.interactable = true;
             });

@@ -3,7 +3,7 @@ using System.Collections;
 using UnityEngine;
 using UnityEngine.Networking;
 
-// 只在背景送出四欄成績，離開頁面時釋放請求。
+// 只在背景送出四欄成績，每筆請求擁有自己的生命週期。
 public class GoogleFormUploader : MonoBehaviour
 {
     const string Failure = "上傳失敗，請確認網路";
@@ -22,13 +22,21 @@ public class GoogleFormUploader : MonoBehaviour
             form.AddField(GoogleFormConfig.EntryLevel, level);
             form.AddField(GoogleFormConfig.EntryMoves, moves);
             form.AddField(GoogleFormConfig.EntrySeconds, seconds);
-            StartCoroutine(Upload(form, onDone));
+            Submit(GoogleFormConfig.FormResponseUrl, form, onDone);
         }
     }
 
-    IEnumerator Upload(WWWForm form, Action<bool, string> onDone)
+    protected void Submit(string url, WWWForm form, Action<bool, string> onDone)
     {
-        using (var request = UnityWebRequest.Post(GoogleFormConfig.FormResponseUrl, form))
+        // 只有請求本身跨場景存活，不保留舊的 Canvas 或回合資料。
+        var job = new GameObject("Form upload").AddComponent<GoogleFormUploader>();
+        DontDestroyOnLoad(job.gameObject);
+        job.StartCoroutine(job.Upload(url, form, onDone));
+    }
+
+    IEnumerator Upload(string url, WWWForm form, Action<bool, string> onDone)
+    {
+        using (var request = UnityWebRequest.Post(url, form))
         {
             pending = request;
             request.timeout = 10;
@@ -41,6 +49,7 @@ public class GoogleFormUploader : MonoBehaviour
                 request.Abort();
             pending = null;
             bool ok = request.result == UnityWebRequest.Result.Success;
+            Destroy(gameObject);
             onDone(ok, ok ? "上傳成功" : Failure);
         }
     }

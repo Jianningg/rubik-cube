@@ -15,7 +15,9 @@ public class ResultPage : MonoBehaviour
         hints.text = $"使用提示 {GameData.HintCount} 次";
         status.text = "上傳中…";
         uploader.Send(GameData.PlayerName, GameData.Level, GameData.MoveCount,
-                      GameTimer.ToWholeSeconds(GameData.ElapsedSeconds),
-                      (ok, message) => status.text = message);
+                      GameTimer.ToWholeSeconds(GameData.ElapsedSeconds), (ok, message) => {
+                          if (status)
+                              status.text = message;
+                      });
     }
 }

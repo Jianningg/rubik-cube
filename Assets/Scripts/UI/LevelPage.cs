@@ -14,8 +14,9 @@ public class LevelPage : MonoBehaviour
     }
     void Play(string level, int count)
     {
+        if (!SceneLoader.TryLoad("Game"))
+            return;
         GameData.Level = level;
         GameData.ScrambleMoves = count;
-        SceneLoader.Load("Game");
     }
 }
