@@ -9,7 +9,8 @@ public class GameTimer : MonoBehaviour
     public void Begin()
     {
         Running = true;
-        start = Time.timeAsDouble;
+        // 取消退出後從暫停那一秒繼續，包含未滿一秒的部分。
+        start = Time.timeAsDouble - Elapsed;
     }
     void Update()
     {

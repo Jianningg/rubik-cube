@@ -47,13 +47,46 @@ public static partial class ProjectBuilder
     static void Level()
     {
         Header("C H A L L E N G E", "選擇難度");
-        Label("打亂步數越多，還原的挑戰越大", 455, 40, Muted);
+        Label("選擇打亂步數，開始還原方塊", 435, 38, Muted);
         var level = page.gameObject.AddComponent<LevelPage>();
-        level.easyButton = Key("Easy", "簡易　　　 打亂 2 步", 0, 678, 860, 181, Mint, 49);
-        level.mediumButton = Key("Medium", "中等　　　 打亂 4 步", 0, 914, 860, 181, Sun, 49);
-        level.hardButton = Key("Hard", "困難　　　 打亂 6 步", 0, 1150, 860, 181, Blue, 49);
-        level.learnButton = Key("Learn", "學習模式　／　轉面示範", 0, 1476, 860, 146, Ink, 42);
-        Go("Home", "回首頁", "Main", 0, 1670, 860, Paper);
+        level.easyButton = Key("Easy", "簡易　　　 打亂 2 步", 0, 608, 860, 158, Mint, 47);
+        level.mediumButton = Key("Medium", "中等　　　 打亂 4 步", 0, 806, 860, 158, Sun, 47);
+        level.hardButton = Key("Hard", "困難　　　 打亂 6 步", 0, 1004, 860, 158, Blue, 47);
+        string range = $"{LevelPage.MinSteps}～{LevelPage.MaxSteps} 步";
+        level.customButton = Key("Custom", "自訂　　　 " + range, 0, 1202, 860, 158, Ink, 47);
+        level.learnButton = Key("Learn", "轉面示範", 0, 1470, 860, 136, Paper, 43);
+        Go("Home", "回首頁", "Main", 0, 1650, 860, Paper);
+
+        var box = Dialog("CustomDialog", 752, 650, out level.customDialog);
+        Label("自訂打亂步數", 270, 56, Ink, 0, 850, true, box);
+        Label("輸入數字或按加減調整，範圍 " + range, 542, 36, Muted, 0, 850, false, box);
+        level.minus = Key("Minus", "−", -283, 920, 148, 145, Ink, 62, box);
+        level.plus = Key("Plus", "+", 283, 920, 148, 145, Ink, 62, box);
+        var field = Card("Steps", 0, 920, 346, 145, Paper, box);
+        field.raycastTarget = true;
+        level.steps = field.gameObject.AddComponent<InputField>();
+        level.steps.targetGraphic = field;
+        level.steps.textComponent = Label("", 960, 60, Ink, 0, 312, true, field.transform);
+        level.steps.keyboardType = TouchScreenKeyboardType.NumberPad;
+        level.feedback = Label("", 1260, 36, Muted, 0, 850, false, box);
+        level.cancelCustom = Key("CancelCustom", "取消", -195, 1580, 356, 135, Paper, 43, box);
+        level.playCustom = Key("PlayCustom", "開始挑戰", 195, 1580, 356, 135, Blue, 43, box);
+    }
+
+    // 對話框跟隨安全區縮放，遮罩攔住背景按鈕。
+    static Transform Dialog(string name, float y, float height, out GameObject root)
+    {
+        var overlay = Full(name, page);
+        root = overlay.gameObject;
+        var backdrop = Full("Backdrop", overlay);
+        backdrop.sizeDelta = Vector2.one * 3840;
+        var shade = backdrop.gameObject.AddComponent<Image>();
+        shade.color = new Color(0.03f, 0.05f, 0.15f, 0.72f);
+        root.AddComponent<PanelFade>();
+        var box = Box("Dialog", overlay, 0, y, 910, height);
+        box.gameObject.AddComponent<Image>().color = Paper;
+        root.SetActive(false);
+        return box;
     }
 
     static void Game()
@@ -69,11 +102,13 @@ public static partial class ProjectBuilder
         Label("難度", 74, 33, Muted, -338, 260);
         Label("步數", 74, 33, Muted, 0, 260);
         Label("時間", 74, 33, Muted, 338, 260);
-        game.levelText = Label("", 148, 53, Blue, -338, 278, true);
+        game.levelText = Label("", 148, 53, Blue, -338, 340, true);
         game.moveText = Label("", 148, 53, Ink, 0, 300, true);
         game.timeText = Label("", 148, 53, Ink, 338, 320, true);
-        game.statusText = Label("", 1005, 38, Muted);
-        game.hintText = Label("", 1005, 46, Blue, 0, 960, true);
+        game.homeButton = Key("Home", "回首頁", -365, 1005, 222, 100, Paper, 36);
+        game.levelButton = Key("Level", "回關卡", 365, 1005, 222, 100, Paper, 36);
+        game.statusText = Label("", 1005, 36, Muted, 0, 490);
+        game.hintText = Label("", 1005, 46, Blue, 0, 490, true);
         game.leftButton = Key("Left", "向左看", -325, 1139, 303, 116, Paper, 39);
         game.flipButton = Key("Flip", "翻面", 0, 1139, 303, 116, Paper, 39);
         game.rightButton = Key("Right", "向右看", 325, 1139, 303, 116, Paper, 39);
@@ -89,6 +124,14 @@ public static partial class ProjectBuilder
         game.undoButton = Key("Undo", "復原", -325, 1775, 303, 135, Paper);
         game.hintButton = Key("Hint", "提示", 0, 1775, 303, 135, Sun);
         game.restartButton = Key("Restart", "重來", 325, 1775, 303, 135, Paper);
+
+        // 確認鍵避開原本的回首頁和回關卡按鈕，連按兩下也不會直接退出。
+        var box = Dialog("ConfirmDialog", 997, 570, out game.dialog);
+        game.question = Label("", 410, 58, Ink, 0, 860, true, box);
+        game.warning = Label("", 886, 38, Muted, 0, 860, false, box);
+        game.continueButton = Key("Continue", "繼續遊戲", -203, 1430, 375, 135, Blue, 43, box);
+        game.confirmButton = Key("ConfirmAction", "", 203, 1430, 375, 135, Paper, 43, box);
+        game.confirmLabel = game.confirmButton.GetComponentInChildren<Text>(true);
     }
 
     static void Result()

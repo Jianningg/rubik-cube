@@ -98,6 +98,8 @@ public class FlowTests : LocalPlayFixture
         Assert.AreEqual(2, GameData.MoveCount);
         Click("Hint");
         Click("Restart");
+        Assert.AreEqual(1, GameData.HintCount);
+        Click("ConfirmAction");
         Assert.AreEqual(0, GameData.HintCount);
         Assert.AreEqual(0, GameData.MoveCount);
         Assert.IsFalse(game.timer.Running);
@@ -139,6 +141,119 @@ public class FlowTests : LocalPlayFixture
         Assert.AreEqual(0, GameData.ElapsedSeconds);
         Assert.AreEqual(2, GameData.ScrambleMoves);
     }
+
+    [UnityTest]
+    public IEnumerator CustomRoundAndExit()
+    {
+        yield return Load("Level");
+        Assert.AreEqual("轉面示範", GameObject.Find("Learn").GetComponentInChildren<Text>().text);
+        Click("Custom");
+        var field = Object.FindObjectOfType<InputField>();
+        var start = GameObject.Find("PlayCustom").GetComponent<Button>();
+        foreach (string invalid in new[] { "", "1", "0", "-2", "2.5", "12a", "100", "999999999999" })
+        {
+            field.text = invalid;
+            Assert.IsFalse(start.interactable, invalid);
+            Click("PlayCustom");
+        }
+        field.text = "2";
+        Assert.IsFalse(GameObject.Find("Minus").GetComponent<Button>().interactable);
+        Click("Plus");
+        Assert.AreEqual("3", field.text);
+        Click("CancelCustom");
+        Click("Custom");
+        field.text = "99";
+        Assert.IsFalse(GameObject.Find("Plus").GetComponent<Button>().interactable);
+        Click("PlayCustom");
+        Click("Easy");
+        yield return Arrive("Game");
+        var game = Object.FindObjectOfType<GameController>();
+        Assert.AreEqual("自訂 99 步", game.levelText.text);
+        Assert.AreEqual(99, GameData.ScrambleMoves);
+        Click("Home");
+        Click("Continue");
+        Assert.IsFalse(game.timer.Running);
+        game.Back();
+        Assert.AreEqual("回關卡", game.confirmLabel.text);
+        Assert.IsTrue(game.dialog.activeSelf);
+        game.Back();
+        Assert.IsTrue(game.CanSwipe);
+        Assert.IsFalse(game.timer.Running);
+        Click("Hint");
+        Click(game.hintText.text.Replace("下一步：", ""));
+        Click("Level");
+        yield return Rest(game);
+        yield return null;
+        Assert.IsFalse(game.CanSwipe);
+        Assert.IsFalse(game.timer.Running);
+        float paused = game.timer.Elapsed;
+        Click("R");
+        Click("Hint");
+        Click("Undo");
+        Click("Right");
+        yield return new WaitForSeconds(0.25f);
+        Assert.AreEqual(paused, game.timer.Elapsed);
+        Assert.AreEqual(1, GameData.MoveCount);
+        Assert.AreEqual(1, GameData.HintCount);
+        Assert.IsFalse(game.orbit.IsBusy || game.rotator.IsBusy);
+        Click("Continue");
+        Assert.IsTrue(game.CanSwipe && game.timer.Running);
+        yield return new WaitForSeconds(0.2f);
+        Assert.Greater(game.timer.Elapsed, paused);
+        float before = game.timer.Elapsed;
+        Click("Restart");
+        Click("Continue");
+        yield return null;
+        Assert.GreaterOrEqual(game.timer.Elapsed, before);
+        Assert.AreEqual(1, GameData.MoveCount);
+        Click("Restart");
+        Click("ConfirmAction");
+        Assert.AreEqual(99, GameData.ScrambleMoves);
+        Assert.AreEqual(0, GameData.MoveCount);
+        Assert.IsFalse(game.timer.Running);
+        Click("Hint");
+        Click("Level");
+        Click("Home");
+        Click("ConfirmAction");
+        yield return Arrive("Level");
+        Assert.AreEqual(0, GameData.HintCount);
+        Click("Custom");
+        Assert.AreEqual("99", Object.FindObjectOfType<InputField>().text);
+        Click("CancelCustom");
+        Click("Medium");
+        yield return Arrive("Game");
+        Assert.AreEqual(4, GameData.ScrambleMoves);
+        Click("Home");
+        Click("ConfirmAction");
+        yield return Arrive("Main");
+    }
+
+#if UNITY_EDITOR
+    [UnityTest]
+    public IEnumerator CustomSolveWinsOverExit()
+    {
+        yield return Load("Level");
+        Click("Custom");
+        Object.FindObjectOfType<InputField>().text = "2";
+        Click("PlayCustom");
+        yield return Arrive("Game");
+        var game = Object.FindObjectOfType<GameController>();
+        for (int i = 0; i < 2; i++)
+        {
+            Click("Hint");
+            Click(game.hintText.text.Replace("下一步：", ""));
+            if (i == 1)
+                Click("Home");
+            yield return Rest(game);
+        }
+        Assert.IsNull(GameObject.Find("ConfirmAction"));
+        yield return Arrive("Result");
+        var result = Object.FindObjectOfType<ResultPage>();
+        Assert.AreEqual("自訂 2 步", result.level.text);
+        Assert.AreEqual("2", result.moves.text);
+        Assert.AreEqual("本機試玩，未上傳", result.status.text);
+    }
+#endif
 
     [UnityTest]
     public IEnumerator StickersReceiveRaysWithoutUIBlocking()

@@ -34,6 +34,38 @@ public class ScreenTests : LocalPlayFixture
                 yield return null;
                 yield return null;
                 Capture(scene + width, cam, rt);
+                if (scene == "Level")
+                {
+                    var level = Object.FindObjectOfType<LevelPage>();
+                    level.customButton.onClick.Invoke();
+                    level.steps.text = "99";
+                    yield return new WaitForSeconds(0.45f);
+                    Capture("Custom" + width, cam, rt);
+                    level.steps.text = "100";
+                    yield return new WaitForSeconds(0.15f);
+                    Capture("Invalid" + width, cam, rt);
+                    level.cancelCustom.onClick.Invoke();
+                }
+                if (scene == "Game")
+                {
+                    var game = Object.FindObjectOfType<GameController>();
+                    string original = game.levelText.text;
+                    game.levelText.text = "自訂 99 步";
+                    Capture("CustomGame" + width, cam, rt);
+                    game.levelText.text = original;
+                    game.levelButton.onClick.Invoke();
+                    yield return new WaitForSeconds(0.45f);
+                    var action = game.confirmButton.GetComponent<RectTransform>();
+                    var nav = game.levelButton.GetComponent<RectTransform>();
+                    Assert.Less(nav.InverseTransformPoint(action.TransformPoint(action.rect.max)).y,
+                                nav.rect.yMin, "避免連點兩次回關卡就退出");
+                    Capture("Exit" + width, cam, rt);
+                    game.continueButton.onClick.Invoke();
+                    game.restartButton.onClick.Invoke();
+                    yield return new WaitForSeconds(0.45f);
+                    Capture("Restart" + width, cam, rt);
+                    game.continueButton.onClick.Invoke();
+                }
                 if (scene == "Help")
                 {
                     var pager = Object.FindObjectOfType<HelpPager>();
@@ -43,7 +75,7 @@ public class ScreenTests : LocalPlayFixture
                     Capture("HelpNext" + width, cam, rt);
                     pager.prevButton.onClick.Invoke();
                 }
-                foreach (var btn in Object.FindObjectsOfType<Button>())
+                foreach (var btn in layout.page.GetComponentsInChildren<Button>(true))
                 {
                     var corners = new Vector3[4];
                     btn.GetComponent<RectTransform>().GetWorldCorners(corners);

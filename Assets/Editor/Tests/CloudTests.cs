@@ -3,10 +3,11 @@ using NUnit.Framework;
 // 核對使用者提供的預填欄位，不向外部服務送出測試資料。
 public class CloudTests
 {
-    [Test]
-    public void EncodedResultKeepsFourFieldsAndEscapesNames()
+    [TestCase("中等")]
+    [TestCase("自訂 99 步")]
+    public void EncodedResultKeepsFourFieldsAndEscapesNames(string level)
     {
-        var form = GoogleFormUploader.CreateForm("測試 +&", "中等", 12, 83);
+        var form = GoogleFormUploader.CreateForm("測試 +&", level, 12, 83);
         var body = System.Text.Encoding.UTF8.GetString(form.data);
         var fields = new System.Collections.Generic.Dictionary<string, string>();
         foreach (string field in body.Split('&'))
@@ -17,7 +18,7 @@ public class CloudTests
         }
         Assert.AreEqual(4, fields.Count);
         Assert.AreEqual("測試 +&", fields["entry.480766856"]);
-        Assert.AreEqual("中等", fields["entry.1707480331"]);
+        Assert.AreEqual(level, fields["entry.1707480331"]);
         Assert.AreEqual("12", fields["entry.981794550"]);
         Assert.AreEqual("83", fields["entry.281621758"]);
     }

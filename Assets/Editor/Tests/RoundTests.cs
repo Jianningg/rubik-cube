@@ -7,6 +7,7 @@ public class RoundTests : CubeFixture
     [TestCase(2)]
     [TestCase(4)]
     [TestCase(6)]
+    [TestCase(99)]
     public void HintsRestoreAfterMixedMoves(int count)
     {
         var cube = NewCube();
@@ -14,7 +15,7 @@ public class RoundTests : CubeFixture
         var random = new System.Random(20261216);
         try
         {
-            for (int round = 0; round < 50; round++)
+            for (int round = 0; round < (count == 99 ? 3 : 50); round++)
             {
                 cube.Restore();
                 Assert.IsTrue(CubeSolvedChecker.IsSolved(cube.transform));
@@ -26,7 +27,7 @@ public class RoundTests : CubeFixture
                     history.RecordPlayerMove(m);
                 }
                 cube.RequestMove(history.TakeUndoMove(), false);
-                for (int i = 0; i < 10 && history.NextHint() != null; i++)
+                for (int i = 0; i < count + 4 && history.NextHint() != null; i++)
                 {
                     var move = history.NextHint();
                     cube.RequestMove(move, false);

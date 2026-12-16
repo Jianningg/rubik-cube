@@ -6,10 +6,12 @@ Unity 2022.3.62f3，Built-in 3D，Android 直式。以 1080×1920 為基準，�
 
 1. 在 Unity Hub 選 Add → Add project from disk，選這個含 Assets、Packages、ProjectSettings 的資料夾。
 2. 開啟 Assets/Scenes/Main.unity。Game 視窗選 9:16 或新增 1080×1920，按 Play。手機目標選 Android。
-3. 進入「開始挑戰」，輸入 1 至 10 字的暱稱，選簡易、中等或困難。分別打亂 2、4、6 步。
+3. 進入「開始挑戰」，輸入 1 至 10 字的暱稱。簡易、中等、困難分別打亂 2、4、6 步。選「自訂」可直接輸入 2～99 的整數，或按加減鍵調整，再按「開始挑戰」。預設 10 步，遊戲開啟期間會記住上次開始挑戰的設定。打亂步數不代表最少還原步數。
 4. 可在外層色塊上滑動，或按 U、D、L、R、F、B。面對該面看，字母代表順時針轉 90°，加 ' 代表逆時針。按「翻面」觀察底面，按鈕會跟著視角重新對應。
 5. 「復原」只能退回自己的操作，也算一步。「提示」只顯示下一步，按對應字母後可繼續索取提示，依序走回原路即可完成。計時從第一步動畫結束起算。完成後一秒進入成績頁。
-6. 「學習模式」可觀看全部轉法與四步練習。示範會重設視角，不計分也不上傳。
+6. 「回首頁」、「回關卡」及「重來」都會先暫停計時並要求確認。按「繼續遊戲」保留進度。確認退出會清除本局進度，不上傳成績。「重來」依相同步數重新隨機打亂。
+7. 遊戲中按 Android 返回鍵或鍵盤 Esc 會詢問是否回關卡，再按一次可繼續遊戲。轉動中會先完成該步，若已還原則優先結算。
+8. 關卡頁的「轉面示範」保留全部轉法與四步練習。示範會重設視角，不計分也不上傳。
 
 ## 場景和操作
 
@@ -21,7 +23,7 @@ Unity 2022.3.62f3，Built-in 3D，Android 直式。以 1080×1920 為基準，�
 | 2 | GoogleTest → Canvas → Page，檢查 GoogleTestPage 與 GoogleFormUploader | 設定後按送出測試，核對表單回覆。未設定不送出 |
 | 4–9 | Game → Cube、CameraRig、Canvas → Page → Moves | Play 後有 27 塊與 54 張貼紙，轉動中連按只轉一次，視角改變後 F 對正面 |
 | 10、14、15 | Game → Canvas → Page 的 GameController、GameTimer、SwipeInput | 先試空復原、第一步計時、翻面提示和重來。中層滑動不動，完成後輸入鎖定 |
-| 11、12、16 | Main、Help、Info、Level → Canvas。共用 UIAutoAnim 與 Page 的 PanelFade | 查看兩頁圖解，姓名全空白跳彈窗，三種難度可進入，按鈕按下縮小 |
+| 11、12、16 | Main、Help、Info、Level → Canvas。共用 UIAutoAnim 與 Page 的 PanelFade | 查看兩頁圖解，姓名全空白跳彈窗，三種預設難度和自訂都可進入。自訂輸入 1 或 100 無法開始 |
 | 13 | Result → Canvas → Page 的 ResultPage | 檢查姓名、時間、步數和提示次數。回關卡重玩後歸零，離線時可操作 |
 | 17 | Learn → Canvas → Page 的 LearnPage | 示範時不可重複啟動，最後回到六面同色 |
 
@@ -29,7 +31,7 @@ Cube Lab → Rebuild scenes 僅供重建，會覆寫八個場景的手動修改�
 
 ## Google 表單
 
-已接上 RubikCube 表單。建議使用暱稱。只送姓名、難度、步數和整數秒數，不含提示次數。欄位集中在 Assets/Scripts/Cloud/GoogleFormConfig.cs。
+已接上 RubikCube 表單。建議使用暱稱。只送姓名、難度、步數和整數秒數，不含提示次數。自訂關卡的難度欄會顯示「自訂 10 步」等文字，步數欄仍記錄玩家實際操作次數。欄位集中在 Assets/Scripts/Cloud/GoogleFormConfig.cs。
 
 | 測試目的 | 操作 | 預期 |
 | --- | --- | --- |

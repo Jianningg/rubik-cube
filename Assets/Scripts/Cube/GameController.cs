@@ -11,16 +11,23 @@ public class GameController : MonoBehaviour
     public Button leftButton, rightButton, flipButton, restartButton, undoButton, hintButton;
     public Text statusText, moveText, timeText, hintText, levelText;
     public GameTimer timer;
+    public Button homeButton, levelButton, continueButton, confirmButton;
+    public GameObject dialog;
+    public Text question, warning, confirmLabel;
+    enum Pending { None, Home, Level, Restart }
+    Pending pending;
     enum State
     {
         Scrambling,
         Playing,
-        Solved
+        Solved,
+        Leaving
     }
     State state;
     readonly MoveHistory history = new MoveHistory();
     readonly System.Random rng = new System.Random();
-    public bool CanSwipe => state == State.Playing && !rotator.IsBusy && !orbit.IsBusy;
+    bool Busy => rotator.IsBusy || orbit.IsBusy;
+    public bool CanSwipe => state == State.Playing && pending == Pending.None && !Busy;
 
     void Start()
     {
@@ -33,10 +40,11 @@ public class GameController : MonoBehaviour
         leftButton.onClick.AddListener(() => View(orbit.TurnLeft));
         rightButton.onClick.AddListener(() => View(orbit.TurnRight));
         flipButton.onClick.AddListener(() => View(orbit.Flip));
-        restartButton.onClick.AddListener(() => {
-            if (CanSwipe)
-                Restart();
-        });
+        restartButton.onClick.AddListener(() => Ask(Pending.Restart));
+        homeButton.onClick.AddListener(() => Ask(Pending.Home));
+        levelButton.onClick.AddListener(() => Ask(Pending.Level));
+        continueButton.onClick.AddListener(ContinueGame);
+        confirmButton.onClick.AddListener(Confirm);
         undoButton.onClick.AddListener(Undo);
         hintButton.onClick.AddListener(Hint);
         rotator.MoveFinished += Finished;
@@ -108,8 +116,73 @@ public class GameController : MonoBehaviour
 
     void Update()
     {
+        if (Input.GetKeyDown(KeyCode.Escape))
+            Back();
+        // 等這一步計完分再顯示對話框。若已還原，直接結算。
+        if (state == State.Playing && pending != Pending.None && !dialog.activeSelf && !Busy)
+            ShowDialog();
         if (timer.Running)
             timeText.text = GameTimer.Format(timer.Elapsed);
+    }
+
+    // Android 返回鍵和編輯器 Esc 共用，第二次返回只取消對話框。
+    public void Back()
+    {
+        if (pending == Pending.None)
+            Ask(Pending.Level);
+        else
+            ContinueGame();
+    }
+
+    void Ask(Pending action)
+    {
+        if (state != State.Playing || pending != Pending.None)
+            return;
+        pending = action;
+        if (!Busy)
+            ShowDialog();
+    }
+
+    void ShowDialog()
+    {
+        timer.Stop();
+        timeText.text = GameTimer.Format(timer.Elapsed);
+        bool restart = pending == Pending.Restart;
+        string title = pending == Pending.Home ? "回首頁" : pending == Pending.Level ? "回關卡" : "重來";
+        question.text = $"確定要{title}嗎？";
+        warning.text = restart ? $"本局進度將清除，重新打亂 {GameData.ScrambleMoves} 步。"
+                               : "本局進度將清除，不會上傳成績。";
+        confirmLabel.text = title;
+        dialog.SetActive(true);
+    }
+
+    void ContinueGame()
+    {
+        if (state != State.Playing || pending == Pending.None)
+            return;
+        pending = Pending.None;
+        if (!dialog.activeSelf)
+            return;
+        dialog.SetActive(false);
+        if (GameData.MoveCount > 0)
+            timer.Begin();
+    }
+
+    void Confirm()
+    {
+        if (!dialog.activeSelf || state != State.Playing)
+            return;
+        if (pending == Pending.Restart)
+        {
+            pending = Pending.None;
+            dialog.SetActive(false);
+            Restart();
+        }
+        else if (SceneLoader.TryLoad(pending == Pending.Home ? "Main" : "Level"))
+        {
+            state = State.Leaving;
+            GameData.ResetRound();
+        }
     }
 
     void Finished(string move)
