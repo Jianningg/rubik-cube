@@ -15,6 +15,24 @@ public class FlowTests
         Assert.AreEqual(scene, SceneManager.GetActiveScene().name);
     }
 
+    // 等到非同步場景載入並跑完 Start。超時仍要讓測試失敗。
+    IEnumerator Arrive(string scene)
+    {
+        double deadline = Time.realtimeSinceStartupAsDouble + 6;
+        while (SceneManager.GetActiveScene().name != scene && Time.realtimeSinceStartupAsDouble < deadline)
+            yield return null;
+        Assert.AreEqual(scene, SceneManager.GetActiveScene().name);
+        yield return null;
+    }
+
+    IEnumerator Rest(GameController game)
+    {
+        double deadline = Time.realtimeSinceStartupAsDouble + 4;
+        while ((game.rotator.IsBusy || game.orbit.IsBusy) && Time.realtimeSinceStartupAsDouble < deadline)
+            yield return null;
+        Assert.IsFalse(game.rotator.IsBusy || game.orbit.IsBusy);
+    }
+
     void Click(string name) => GameObject.Find(name).GetComponent<Button>().onClick.Invoke();
 
     [UnityTest]
@@ -24,12 +42,12 @@ public class FlowTests
             Assert.Ignore("避免測試寫入真實表單");
         yield return Load("Main");
         Click("Help");
-        yield return new WaitForSeconds(0.6f);
+        yield return Arrive("Help");
         Click("Next");
         Click("Next");
-        yield return new WaitForSeconds(0.6f);
+        yield return Arrive("Main");
         Click("Start");
-        yield return new WaitForSeconds(0.6f);
+        yield return Arrive("Info");
         var input = Object.FindObjectOfType<InputField>();
         input.text = "   ";
         Click("Confirm");
@@ -39,10 +57,10 @@ public class FlowTests
         Assert.AreEqual(10, input.text.Length);
         input.text = " 小明 ";
         Click("Confirm");
-        yield return new WaitForSeconds(0.6f);
+        yield return Arrive("Level");
         Assert.AreEqual("小明", GameData.PlayerName);
         Click("Hard");
-        yield return new WaitForSeconds(0.7f);
+        yield return Arrive("Game");
         Assert.AreEqual(6, GameData.ScrambleMoves);
         var game = Object.FindObjectOfType<GameController>();
         Click("Undo");
@@ -52,11 +70,11 @@ public class FlowTests
         Assert.IsTrue(game.rotator.IsBusy);
         Assert.IsFalse(game.CanSwipe);
         Assert.IsFalse(game.timer.Running);
-        yield return new WaitForSeconds(0.4f);
+        yield return Rest(game);
         Assert.IsTrue(game.timer.Running);
         Assert.AreEqual(1, GameData.MoveCount);
         Click("Undo");
-        yield return new WaitForSeconds(0.4f);
+        yield return Rest(game);
         Assert.AreEqual(2, GameData.MoveCount);
         Click("Hint");
         Click("Restart");
@@ -66,13 +84,13 @@ public class FlowTests
         Click("Hint");
         Click("Flip");
         Assert.IsFalse(game.CanSwipe);
-        yield return new WaitForSeconds(0.5f);
+        yield return Rest(game);
         for (int i = 0; i < 6; i++)
         {
             if (i > 0)
                 Click("Hint");
             Click(game.hintText.text.Replace("下一步：", ""));
-            yield return new WaitForSeconds(0.32f);
+            yield return Rest(game);
         }
         Assert.IsTrue(CubeSolvedChecker.IsSolved(game.rotator.transform));
         Click("Hint");
@@ -81,12 +99,18 @@ public class FlowTests
         Assert.AreEqual(6, GameData.MoveCount);
         Assert.AreEqual(6, GameData.HintCount);
         Assert.IsFalse(game.timer.Running);
-        yield return new WaitForSeconds(1.4f);
-        Assert.AreEqual("Result", SceneManager.GetActiveScene().name);
+        yield return Arrive("Result");
+        var result = Object.FindObjectOfType<ResultPage>();
+        Assert.AreEqual("小明", result.player.text);
+        Assert.AreEqual("困難", result.level.text);
+        Assert.AreEqual("6", result.moves.text);
+        Assert.AreEqual("使用提示 6 次", result.hints.text);
+        Assert.IsTrue(GameObject.Find("Home").GetComponent<Button>().interactable);
+        Assert.IsTrue(GameObject.Find("Level").GetComponent<Button>().interactable);
         Click("Level");
-        yield return new WaitForSeconds(0.6f);
+        yield return Arrive("Level");
         Click("Easy");
-        yield return new WaitForSeconds(0.6f);
+        yield return Arrive("Game");
         Assert.AreEqual(0, GameData.MoveCount);
         Assert.AreEqual(0, GameData.HintCount);
         Assert.AreEqual(0, GameData.ElapsedSeconds);
@@ -120,7 +144,7 @@ public class FlowTests
             }
             Assert.AreEqual(27, count);
             Click(view == 3 ? "Flip" : "Left");
-            yield return new WaitForSeconds(0.45f);
+            yield return Rest(game);
         }
     }
 
@@ -133,7 +157,11 @@ public class FlowTests
         cube.MoveFinished += m => turns++;
         Click("Demo");
         Click("Demo");
-        yield return new WaitForSeconds(8);
+        double deadline = Time.realtimeSinceStartupAsDouble + 16;
+        var demo = GameObject.Find("Demo").GetComponent<Button>();
+        while (!demo.interactable && Time.realtimeSinceStartupAsDouble < deadline)
+            yield return null;
+        Assert.IsTrue(demo.interactable);
         Assert.AreEqual(24, turns);
         Assert.IsTrue(CubeSolvedChecker.IsSolved(cube.transform));
     }

@@ -36,6 +36,15 @@ public class ScreenTests
                 yield return null;
                 yield return null;
                 Capture(scene + width, cam, rt);
+                if (scene == "Help")
+                {
+                    var pager = Object.FindObjectOfType<HelpPager>();
+                    foreach (var sheet in pager.pages)
+                        Assert.IsNotNull(sheet.GetComponentInChildren<RawImage>(true).texture);
+                    pager.nextButton.onClick.Invoke();
+                    Capture("HelpNext" + width, cam, rt);
+                    pager.prevButton.onClick.Invoke();
+                }
                 foreach (var btn in Object.FindObjectsOfType<Button>())
                 {
                     var corners = new Vector3[4];
