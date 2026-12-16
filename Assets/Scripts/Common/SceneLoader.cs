@@ -6,6 +6,7 @@ public static class SceneLoader
     static UnityEngine.AsyncOperation loading;
     public static void Load(string sceneName)
     {
-        if(loading==null || loading.isDone) loading=SceneManager.LoadSceneAsync(sceneName);
+        if (loading == null || loading.isDone)
+            loading = SceneManager.LoadSceneAsync(sceneName);
     }
 }

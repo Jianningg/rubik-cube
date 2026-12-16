@@ -3,30 +3,36 @@ using System.Collections.Generic;
 // 隨機挑選不同軸的相鄰步驟，保留實際採用的打亂順序。
 public static class CubeScrambler
 {
-    public static List<string> Generate(int count,System.Random rng)
+    public static List<string> Generate(int count, System.Random rng)
     {
-        var moves=new List<string>();
-        int previous=-1;
-        while(moves.Count<count)
+        var moves = new List<string>();
+        int previous = -1;
+        while (moves.Count < count)
         {
-            string move=CubeMove.AllMoves[rng.Next(CubeMove.AllMoves.Length)];
-            if(CubeMove.AxisOf(move)==previous) continue;
+            string move = CubeMove.AllMoves[rng.Next(CubeMove.AllMoves.Length)];
+            if (CubeMove.AxisOf(move) == previous)
+                continue;
             moves.Add(move);
-            previous=CubeMove.AxisOf(move);
+            previous = CubeMove.AxisOf(move);
         }
         return moves;
     }
 
-    public static List<string> ScrambleCube(CubeRotator rotator,int count,System.Random rng)
+    public static List<string> ScrambleCube(CubeRotator rotator, int count, System.Random rng)
     {
-        if(count<1) throw new System.ArgumentOutOfRangeException(nameof(count));
-        if(rotator.IsBusy) throw new System.InvalidOperationException("請等方塊停止轉動");
-        while(true)
+        if (count < 1)
+            throw new System.ArgumentOutOfRangeException(nameof(count));
+        if (rotator.IsBusy)
+            throw new System.InvalidOperationException("請等方塊停止轉動");
+        while (true)
         {
-            var moves=Generate(count,rng);
-            foreach(var move in moves) rotator.RequestMove(move,false);
-            if(!CubeSolvedChecker.IsSolved(rotator.transform)) return moves;
-            for(int i=count-1;i>=0;i--) rotator.RequestMove(CubeMove.Inverse(moves[i]),false);
+            var moves = Generate(count, rng);
+            foreach (var move in moves)
+                rotator.RequestMove(move, false);
+            if (!CubeSolvedChecker.IsSolved(rotator.transform))
+                return moves;
+            for (int i = count - 1; i >= 0; i--)
+                rotator.RequestMove(CubeMove.Inverse(moves[i]), false);
         }
     }
 }

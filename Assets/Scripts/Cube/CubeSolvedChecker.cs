@@ -9,15 +9,17 @@ public static class CubeSolvedChecker
         return CubeMove.FaceNormal(CubeMove.FaceFromNormal(n));
     }
 
-    public static bool IsSolved(Vector3[] normals,int[] colorIds)
+    public static bool IsSolved(Vector3[] normals, int[] colorIds)
     {
-        if (normals.Length==0 || normals.Length!=colorIds.Length) return false;
-        int[] colors = {-1,-1,-1,-1,-1,-1};
-        for(int i=0;i<normals.Length;i++)
+        if (normals.Length == 0 || normals.Length != colorIds.Length)
+            return false;
+        int[] colors = { -1, -1, -1, -1, -1, -1 };
+        for (int i = 0; i < normals.Length; i++)
         {
             int index = CubeMove.Faces.IndexOf(CubeMove.FaceFromNormal(normals[i]));
-            if(colors[index]!=-1 && colors[index]!=colorIds[i]) return false;
-            colors[index]=colorIds[i];
+            if (colors[index] != -1 && colors[index] != colorIds[i])
+                return false;
+            colors[index] = colorIds[i];
         }
         return true;
     }
@@ -25,14 +27,15 @@ public static class CubeSolvedChecker
     public static bool IsSolved(Transform root)
     {
         var tiles = root.GetComponentsInChildren<Sticker>();
-        if(tiles.Length!=54) return false;
+        if (tiles.Length != 54)
+            return false;
         var normals = new Vector3[54];
         var colors = new int[54];
-        for(int i=0;i<54;i++)
+        for (int i = 0; i < 54; i++)
         {
-            normals[i]=StickerNormal(tiles[i].transform);
-            colors[i]=tiles[i].colorId;
+            normals[i] = StickerNormal(tiles[i].transform);
+            colors[i] = tiles[i].colorId;
         }
-        return IsSolved(normals,colors);
+        return IsSolved(normals, colors);
     }
 }

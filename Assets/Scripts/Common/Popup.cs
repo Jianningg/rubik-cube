@@ -7,7 +7,7 @@ public class Popup : MonoBehaviour
     public Text messageText;
     public void Show(string message)
     {
-        messageText.text=message;
+        messageText.text = message;
         gameObject.SetActive(true);
     }
     public void Hide() => gameObject.SetActive(false);

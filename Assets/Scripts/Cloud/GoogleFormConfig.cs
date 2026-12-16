@@ -9,13 +9,13 @@ public static class GoogleFormConfig
 
     public static bool IsConfigured
     {
-        get
-        {
+        get {
             if (!FormResponseUrl.StartsWith("https://docs.google.com/forms/") ||
-                !FormResponseUrl.EndsWith("/formResponse")) return false;
+                !FormResponseUrl.EndsWith("/formResponse"))
+                return false;
             var ids = new System.Collections.Generic.HashSet<string>();
             foreach (string id in new[] { EntryName, EntryLevel, EntryMoves, EntrySeconds })
-                if (!id.StartsWith("entry.") || !long.TryParse(id.Substring(6),out _) || !ids.Add(id))
+                if (!id.StartsWith("entry.") || !long.TryParse(id.Substring(6), out _) || !ids.Add(id))
                     return false;
             return true;
         }

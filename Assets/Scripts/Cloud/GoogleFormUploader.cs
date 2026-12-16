@@ -9,12 +9,12 @@ public class GoogleFormUploader : MonoBehaviour
     const string Failure = "上傳失敗，請確認網路";
     UnityWebRequest pending;
 
-    public void Send(string playerName,string level,int moves,int seconds, Action<bool,string> onDone)
+    public void Send(string playerName, string level, int moves, int seconds, Action<bool, string> onDone)
     {
         if (Application.internetReachability == NetworkReachability.NotReachable)
-            onDone(false,Failure);
+            onDone(false, Failure);
         else if (!GoogleFormConfig.IsConfigured)
-            onDone(false,"尚未設定 Google 表單");
+            onDone(false, "尚未設定 Google 表單");
         else
         {
             var form = new WWWForm();
@@ -22,13 +22,13 @@ public class GoogleFormUploader : MonoBehaviour
             form.AddField(GoogleFormConfig.EntryLevel, level);
             form.AddField(GoogleFormConfig.EntryMoves, moves);
             form.AddField(GoogleFormConfig.EntrySeconds, seconds);
-            StartCoroutine(Upload(form,onDone));
+            StartCoroutine(Upload(form, onDone));
         }
     }
 
-    IEnumerator Upload(WWWForm form, Action<bool,string> onDone)
+    IEnumerator Upload(WWWForm form, Action<bool, string> onDone)
     {
-        using (var request = UnityWebRequest.Post(GoogleFormConfig.FormResponseUrl,form))
+        using (var request = UnityWebRequest.Post(GoogleFormConfig.FormResponseUrl, form))
         {
             pending = request;
             request.timeout = 10;
@@ -37,7 +37,8 @@ public class GoogleFormUploader : MonoBehaviour
             var operation = request.SendWebRequest();
             while (!operation.isDone && Time.realtimeSinceStartupAsDouble < deadline)
                 yield return null;
-            if (!operation.isDone) request.Abort();
+            if (!operation.isDone)
+                request.Abort();
             pending = null;
             bool ok = request.result == UnityWebRequest.Result.Success;
             onDone(ok, ok ? "上傳成功" : Failure);
@@ -46,7 +47,8 @@ public class GoogleFormUploader : MonoBehaviour
 
     void OnDestroy()
     {
-        if (pending == null) return;
+        if (pending == null)
+            return;
         pending.Abort();
         pending.Dispose();
     }

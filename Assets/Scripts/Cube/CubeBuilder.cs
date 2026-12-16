@@ -4,24 +4,22 @@ using UnityEngine;
 // 建立三階方塊。只在外露面貼色片，以貼紙的碰撞盒接收滑動。
 public static class CubeBuilder
 {
-    static readonly Color32[] Colors = {
-        new Color32(252,252,255,255), new Color32(255,211,39,255),
-        new Color32(255,117,22,255), new Color32(242,48,70,255),
-        new Color32(12,208,138,255), new Color32(38,127,255,255),
-        new Color32(23,27,44,255)
-    };
+    static readonly Color32[] Colors = { new Color32(252, 252, 255, 255), new Color32(255, 211, 39, 255),
+                                         new Color32(255, 117, 22, 255),  new Color32(242, 48, 70, 255),
+                                         new Color32(12, 208, 138, 255),  new Color32(38, 127, 255, 255),
+                                         new Color32(23, 27, 44, 255) };
 
-    static Transform Part(Transform parent,string name,Vector3 pos,Vector3 size,int id)
+    static Transform Part(Transform parent, string name, Vector3 pos, Vector3 size, int id)
     {
         var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
         part.name = name;
-        part.transform.SetParent(parent,false);
+        part.transform.SetParent(parent, false);
         part.transform.localPosition = pos;
         part.transform.localScale = size;
         // 用屬性區塊共用內建材質，重玩時不會殘留材質副本。
         var properties = new MaterialPropertyBlock();
-        properties.SetColor("_Color",Colors[id]);
-        properties.SetFloat("_Glossiness",0.22f);
+        properties.SetColor("_Color", Colors[id]);
+        properties.SetFloat("_Glossiness", 0.22f);
         part.GetComponent<Renderer>().SetPropertyBlock(properties);
         return part.transform;
     }
@@ -29,24 +27,26 @@ public static class CubeBuilder
     public static List<Transform> Build(Transform root)
     {
         var result = new List<Transform>();
-        for(int x=-1;x<=1;x++)
-        for(int y=-1;y<=1;y++)
-        for(int z=-1;z<=1;z++)
-        {
-            var p = new Vector3(x,y,z);
-            var cubie = Part(root,$"Cubie_{x}_{y}_{z}",p,Vector3.one * 0.95f,6);
-            cubie.GetComponent<BoxCollider>().enabled = false;
-            result.Add(cubie);
-            for(int i=0;i<6;i++)
-            {
-                char face = CubeMove.Faces[i];
-                Vector3 n = CubeMove.FaceNormal(face);
-                if(Vector3.Dot(p,n)!=1) continue;
-                var tile = Part(cubie,face.ToString(),n * 0.5f,new Vector3(0.85f,0.85f,0.05f),i);
-                tile.localRotation = Quaternion.FromToRotation(Vector3.forward,n);
-                tile.gameObject.AddComponent<Sticker>().colorId = i;
-            }
-        }
+        for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++)
+                {
+                    var p = new Vector3(x, y, z);
+                    var cubie = Part(root, $"Cubie_{x}_{y}_{z}", p, Vector3.one * 0.95f, 6);
+                    cubie.GetComponent<BoxCollider>().enabled = false;
+                    result.Add(cubie);
+                    for (int i = 0; i < 6; i++)
+                    {
+                        char face = CubeMove.Faces[i];
+                        Vector3 n = CubeMove.FaceNormal(face);
+                        if (Vector3.Dot(p, n) != 1)
+                            continue;
+                        var tile =
+                            Part(cubie, "Sticker_" + face, n * 0.5f, new Vector3(0.85f, 0.85f, 0.05f), i);
+                        tile.localRotation = Quaternion.FromToRotation(Vector3.forward, n);
+                        tile.gameObject.AddComponent<Sticker>().colorId = i;
+                    }
+                }
         return result;
     }
 }
