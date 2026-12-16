@@ -1,5 +1,6 @@
 """在獨立的英數路徑建置 Android，避免 Unity 拒絕含中文的專案路徑。"""
 import argparse
+import fcntl
 from pathlib import Path
 import shutil
 import subprocess
@@ -33,12 +34,19 @@ def main():
     parser.add_argument("target", choices=[*TARGETS, "all"], default="RubikCube", nargs="?")
     args = parser.parse_args()
     OUTPUT.mkdir(exist_ok=True)
+    # 同一專案若同時跑兩個 Unity，前一個退出會停止另一個的 Gradle。
+    with (OUTPUT / "android.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        build_targets(args.target)
+
+
+def build_targets(target):
     with TemporaryDirectory(prefix="CubeLab-", dir="/private/tmp") as tmp:
         stage = Path(tmp)
         print(f"暫存建置目錄 {stage}", flush=True)
         for folder in ("Assets", "Packages", "ProjectSettings"):
             shutil.copytree(ROOT / folder, stage / folder)
-        for name in TARGETS if args.target == "all" else [args.target]:
+        for name in TARGETS if target == "all" else [target]:
             build(stage, name)
 
 
