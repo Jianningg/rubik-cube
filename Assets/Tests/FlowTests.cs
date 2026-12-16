@@ -5,8 +5,26 @@ using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
+// 自動測試期間關閉成績上傳，結束後還原使用者原本的選項。
+public abstract class LocalPlayFixture
+{
+#if UNITY_EDITOR
+    bool previous;
+
+    [SetUp]
+    public void UseLocalResults()
+    {
+        previous = ResultPage.EditorAutoUpload;
+        ResultPage.EditorAutoUpload = false;
+    }
+
+    [TearDown]
+    public void RestoreUploadChoice() => ResultPage.EditorAutoUpload = previous;
+#endif
+}
+
 // 在實際場景操作按鈕，確認鎖定、重玩和關卡切換。
-public class FlowTests
+public class FlowTests : LocalPlayFixture
 {
     IEnumerator Load(string scene)
     {
@@ -38,8 +56,10 @@ public class FlowTests
     [UnityTest]
     public IEnumerator NavigationAndReplay()
     {
+#if !UNITY_EDITOR
         if (GoogleFormConfig.IsConfigured)
-            Assert.Ignore("避免測試寫入真實表單");
+            Assert.Ignore("避免在裝置自動測試時寫入真實表單");
+#endif
         yield return Load("Main");
         Click("Help");
         yield return Arrive("Help");
@@ -101,6 +121,9 @@ public class FlowTests
         Assert.IsFalse(game.timer.Running);
         yield return Arrive("Result");
         var result = Object.FindObjectOfType<ResultPage>();
+#if UNITY_EDITOR
+        Assert.AreEqual("本機試玩，未上傳", result.status.text);
+#endif
         Assert.AreEqual("小明", result.player.text);
         Assert.AreEqual("困難", result.level.text);
         Assert.AreEqual("6", result.moves.text);

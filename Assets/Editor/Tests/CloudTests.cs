@@ -1,21 +1,36 @@
 using NUnit.Framework;
-using UnityEngine;
 
-// 不傳送任何資料，只驗證缺少設定時能安全返回。
+// 核對使用者提供的預填欄位，不向外部服務送出測試資料。
 public class CloudTests
 {
     [Test]
-    public void UnconfiguredFormFailsWithoutSending()
+    public void EncodedResultKeepsFourFieldsAndEscapesNames()
     {
-        if (GoogleFormConfig.IsConfigured)
-            Assert.Ignore("實際表單另以 GoogleTest 驗證");
-        var go = new GameObject();
-        string status = null;
-        go.AddComponent<GoogleFormUploader>().Send("測試", "簡易", 1, 1, (ok, msg) => {
-            Assert.IsFalse(ok);
-            status = msg;
-        });
-        Assert.AreEqual("尚未設定 Google 表單", status);
-        Object.DestroyImmediate(go);
+        var form = GoogleFormUploader.CreateForm("測試 +&", "中等", 12, 83);
+        var body = System.Text.Encoding.UTF8.GetString(form.data);
+        var fields = new System.Collections.Generic.Dictionary<string, string>();
+        foreach (string field in body.Split('&'))
+        {
+            var pair = field.Split('=');
+            Assert.AreEqual(2, pair.Length);
+            fields.Add(pair[0], System.Uri.UnescapeDataString(pair[1].Replace("+", " ")));
+        }
+        Assert.AreEqual(4, fields.Count);
+        Assert.AreEqual("測試 +&", fields["entry.480766856"]);
+        Assert.AreEqual("中等", fields["entry.1707480331"]);
+        Assert.AreEqual("12", fields["entry.981794550"]);
+        Assert.AreEqual("83", fields["entry.281621758"]);
+    }
+
+    [Test]
+    public void PrefilledFormMatchesConfiguredDestination()
+    {
+        Assert.IsTrue(GoogleFormConfig.IsConfigured);
+        Assert.AreEqual("https://docs.google.com/forms/d/e/1FAIpQLSdvlhFBdrdV87k1JdYksLDqSnSpQXv4i0BjspAV17EvsTCcMw/formResponse",
+                        GoogleFormConfig.FormResponseUrl);
+        Assert.AreEqual("entry.480766856", GoogleFormConfig.EntryName);
+        Assert.AreEqual("entry.1707480331", GoogleFormConfig.EntryLevel);
+        Assert.AreEqual("entry.981794550", GoogleFormConfig.EntryMoves);
+        Assert.AreEqual("entry.281621758", GoogleFormConfig.EntrySeconds);
     }
 }

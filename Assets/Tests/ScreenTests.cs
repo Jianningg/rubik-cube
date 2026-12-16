@@ -8,7 +8,7 @@ using UnityEngine.TestTools;
 using UnityEngine.UI;
 
 // 使用實際相機渲染兩種直式比例並確認按鈕沒有超出畫面。
-public class ScreenTests
+public class ScreenTests : LocalPlayFixture
 {
     [UnityTest]
     public IEnumerator PortraitPages()
@@ -18,8 +18,6 @@ public class ScreenTests
         Directory.CreateDirectory("Builds/Preview");
         foreach (string scene in new[] { "Main", "Game", "Learn", "Level", "Info", "Help", "Result" })
         {
-            if (scene == "Result" && GoogleFormConfig.IsConfigured)
-                continue;
             GameData.PlayerName = scene == "Result" ? "小明" : "";
             GameData.Level = "簡易";
             GameData.ScrambleMoves = 2;

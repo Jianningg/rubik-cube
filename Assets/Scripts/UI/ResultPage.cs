@@ -6,6 +6,28 @@ public class ResultPage : MonoBehaviour
 {
     public Text player, level, moves, time, hints, status;
     public GoogleFormUploader uploader;
+#if UNITY_EDITOR
+    // 每次重開編輯器預設只在本機試玩。此選項不影響 GoogleTest 或 Android。
+    const string UploadMenu = "Cube Lab/自動上傳遊戲成績";
+    const string UploadKey = "CubeLab.UploadResults";
+
+    public static bool EditorAutoUpload
+    {
+        get => UnityEditor.SessionState.GetBool(UploadKey, false);
+        set => UnityEditor.SessionState.SetBool(UploadKey, value);
+    }
+
+    [UnityEditor.MenuItem(UploadMenu)]
+    static void ToggleUpload() => EditorAutoUpload = !EditorAutoUpload;
+
+    [UnityEditor.MenuItem(UploadMenu, true)]
+    static bool CheckUploadMenu()
+    {
+        UnityEditor.Menu.SetChecked(UploadMenu, EditorAutoUpload);
+        return true;
+    }
+#endif
+
     void Start()
     {
         player.text = GameData.PlayerName;
@@ -13,6 +35,13 @@ public class ResultPage : MonoBehaviour
         moves.text = GameData.MoveCount.ToString();
         time.text = GameTimer.Format(GameData.ElapsedSeconds);
         hints.text = $"使用提示 {GameData.HintCount} 次";
+#if UNITY_EDITOR
+        if (!EditorAutoUpload)
+        {
+            status.text = "本機試玩，未上傳";
+            return;
+        }
+#endif
         status.text = "上傳中…";
         uploader.Send(GameData.PlayerName, GameData.Level, GameData.MoveCount,
                       GameTimer.ToWholeSeconds(GameData.ElapsedSeconds), (ok, message) => {

@@ -17,13 +17,20 @@ public class GoogleFormUploader : MonoBehaviour
             onDone(false, "尚未設定 Google 表單");
         else
         {
-            var form = new WWWForm();
-            form.AddField(GoogleFormConfig.EntryName, playerName);
-            form.AddField(GoogleFormConfig.EntryLevel, level);
-            form.AddField(GoogleFormConfig.EntryMoves, moves);
-            form.AddField(GoogleFormConfig.EntrySeconds, seconds);
+            var form = CreateForm(playerName, level, moves, seconds);
             Submit(GoogleFormConfig.FormResponseUrl, form, onDone);
         }
+    }
+
+    // 封裝欄位組合，讓測試能直接核對編碼，不必發出網路請求。
+    public static WWWForm CreateForm(string playerName, string level, int moves, int seconds)
+    {
+        var form = new WWWForm();
+        form.AddField(GoogleFormConfig.EntryName, playerName);
+        form.AddField(GoogleFormConfig.EntryLevel, level);
+        form.AddField(GoogleFormConfig.EntryMoves, moves);
+        form.AddField(GoogleFormConfig.EntrySeconds, seconds);
+        return form;
     }
 
     protected void Submit(string url, WWWForm form, Action<bool, string> onDone)
