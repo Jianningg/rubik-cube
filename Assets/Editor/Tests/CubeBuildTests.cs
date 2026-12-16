@@ -6,6 +6,34 @@ using System.Collections.Generic;
 public class CubeBuildTests
 {
     [Test]
+    public void AllPartsUseThePackagedSurface()
+    {
+        var root = new GameObject("Cube");
+        try
+        {
+            CubeBuilder.Build(root.transform);
+            var material = Resources.Load<Material>("CubeSurface");
+            Assert.AreEqual("CubeLab/CubeSurface", material.shader.name);
+            Assert.IsFalse(UnityEditor.ShaderUtil.ShaderHasError(material.shader));
+            var renderers = root.GetComponentsInChildren<MeshRenderer>();
+            Assert.AreEqual(81, renderers.Length);
+            var colors = new HashSet<Color>();
+            var properties = new MaterialPropertyBlock();
+            foreach (var part in renderers)
+            {
+                Assert.AreSame(material, part.sharedMaterial);
+                part.GetPropertyBlock(properties);
+                colors.Add(properties.GetColor("_Color"));
+            }
+            Assert.AreEqual(7, colors.Count);
+        }
+        finally
+        {
+            Object.DestroyImmediate(root);
+        }
+    }
+
+    [Test]
     public void Build_Makes27CubiesAnd54Stickers()
     {
         var root = new GameObject("Cube").transform;

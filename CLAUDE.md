@@ -13,8 +13,9 @@
 - [x] 八個場景、3D 方塊、全流程、滑動、提示、復原及學習示範。
 - [x] 自訂打亂 2～99 步、轉面示範選單、遊戲中回首頁與回關卡、退出和重來前確認。
 - [x] 同題重玩、本機個人最佳紀錄、背景暫停、音效及 Android 震動開關。
-- [x] EditMode 50 項與 PlayMode 12 項通過。詳見 docs/verification.md。
+- [x] EditMode 51 項與 PlayMode 12 項通過。詳見 docs/verification.md。
 - [x] 編輯器 GoogleTest 單筆驗證已收到 Google 確認。日常編輯器試玩預設不自動上傳，測完整上傳流程時勾選 Cube Lab → 自動上傳遊戲成績。
-- [ ] Android 真機驗收及錄影。
+- [x] MAR-LX2 首頁、材質、滑動、自訂 10 步、同題重玩、背景暫停與退出確認實測。
+- [ ] Android 各關卡完整結算、音效與震動手感、桌面圖示及錄影。
 - [ ] GitHub 備份，待明確確認。
 - [x] 已產生及驗證遊戲和 GoogleTest 兩個 Android 安裝包。
