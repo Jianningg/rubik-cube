@@ -16,11 +16,21 @@ public class ScreenTests : LocalPlayFixture
         if (SystemInfo.graphicsDeviceType == UnityEngine.Rendering.GraphicsDeviceType.Null)
             Assert.Ignore("渲染測試需要圖形裝置");
         Directory.CreateDirectory("Builds/Preview");
+        LocalProfile.Current.Record("小明", "簡易", 2, 0.75f);
+        LocalProfile.Current.Record("小明", "自訂 99 步", 110, 132.25f);
+        GameData.ResetRound();
         foreach (string scene in new[] { "Main", "Game", "Learn", "Level", "Info", "Help", "Result" })
         {
-            GameData.PlayerName = scene == "Result" ? "小明" : "";
+            GameData.PlayerName = scene == "Result" || scene == "Level" ? "小明" : "";
             GameData.Level = "簡易";
             GameData.ScrambleMoves = 2;
+            if (scene == "Result")
+            {
+                GameData.MoveCount = 4;
+                GameData.HintCount = 1;
+                GameData.ElapsedSeconds = 3.5f;
+                GameData.CompletedScramble = new System.Collections.Generic.List<string> { "R", "U" };
+            }
             yield return SceneManager.LoadSceneAsync(scene);
             yield return new WaitForSeconds(0.65f);
             var cam = Camera.main;

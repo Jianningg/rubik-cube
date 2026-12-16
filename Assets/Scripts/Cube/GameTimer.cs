@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 第一步轉完後開始，以同一個整數秒數顯示及上傳。
+// 第一步轉完後開始。結算顯示百分秒，表單沿用整數秒。
 public class GameTimer : MonoBehaviour
 {
     public bool Running;
@@ -28,6 +28,8 @@ public class GameTimer : MonoBehaviour
         Elapsed = 0;
     }
     public static int ToWholeSeconds(float seconds) => Mathf.FloorToInt(seconds);
+    public static string FormatPrecise(float seconds) => FormatHundredths(Mathf.FloorToInt(seconds * 100));
+    public static string FormatHundredths(int time) => $"{time/6000:00}:{time/100%60:00}.{time%100:00}";
     public static string Format(float seconds)
     {
         int s = ToWholeSeconds(seconds);

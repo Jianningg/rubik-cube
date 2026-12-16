@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.UI;
 using System.Collections;
+using System.Collections.Generic;
 
 // 集中管理輸入、回合狀態、提示和結算。
 public class GameController : MonoBehaviour
@@ -11,6 +12,11 @@ public class GameController : MonoBehaviour
     public Button leftButton, rightButton, flipButton, restartButton, undoButton, hintButton;
     public Text statusText, moveText, timeText, hintText, levelText;
     public GameTimer timer;
+    public PlayFeedback feedback;
+    public Button sameButton;
+    List<string> scramble;
+    bool paused, lostFocus;
+    bool Background => paused || lostFocus;
     public Button homeButton, levelButton, continueButton, confirmButton;
     public GameObject dialog;
     public Text question, warning, confirmLabel;
@@ -27,7 +33,7 @@ public class GameController : MonoBehaviour
     readonly MoveHistory history = new MoveHistory();
     readonly System.Random rng = new System.Random();
     bool Busy => rotator.IsBusy || orbit.IsBusy;
-    public bool CanSwipe => state == State.Playing && pending == Pending.None && !Busy;
+    public bool CanSwipe => state == State.Playing && !Background && pending == Pending.None && !Busy;
 
     void Start()
     {
@@ -45,20 +51,36 @@ public class GameController : MonoBehaviour
         levelButton.onClick.AddListener(() => Ask(Pending.Level));
         continueButton.onClick.AddListener(ContinueGame);
         confirmButton.onClick.AddListener(Confirm);
+        sameButton.onClick.AddListener(() => {
+            if (dialog.activeSelf && pending == Pending.Restart && !Background)
+                Restart(true);
+        });
         undoButton.onClick.AddListener(Undo);
         hintButton.onClick.AddListener(Hint);
         rotator.MoveFinished += Finished;
-        Restart();
+        if (GameData.ReplayRequested)
+            scramble = GameData.CompletedScramble;
+        Restart(scramble != null);
     }
 
-    void Restart()
+    void Restart(bool same)
     {
         state = State.Scrambling;
+        pending = Pending.None;
+        dialog.SetActive(false);
         orbit.ResetView();
         rotator.Restore();
         GameData.ResetRound();
         timer.ResetTimer();
-        history.Reset(CubeScrambler.ScrambleCube(rotator, GameData.ScrambleMoves, rng));
+        // 同題使用真正採用的世界面順序，與玩家操作和目前視角無關。
+        if (same)
+        {
+            foreach (string move in scramble)
+                rotator.RequestMove(move, false);
+        }
+        else
+            scramble = CubeScrambler.ScrambleCube(rotator, GameData.ScrambleMoves, rng, scramble);
+        history.Reset(scramble);
         levelText.text = GameData.Level;
         moveText.text = "0";
         timeText.text = "00:00";
@@ -116,6 +138,8 @@ public class GameController : MonoBehaviour
 
     void Update()
     {
+        if (Background)
+            return;
         if (Input.GetKeyDown(KeyCode.Escape))
             Back();
         // 等這一步計完分再顯示對話框。若已還原，直接結算。
@@ -123,6 +147,32 @@ public class GameController : MonoBehaviour
             ShowDialog();
         if (timer.Running)
             timeText.text = GameTimer.Format(timer.Elapsed);
+    }
+
+    // 暫停及焦點通知可能先後抵達，兩者都解除才可繼續。
+    void OnApplicationPause(bool value)
+    {
+        paused = value;
+        SyncTimer();
+    }
+
+    void OnApplicationFocus(bool focused)
+    {
+        lostFocus = !focused;
+        SyncTimer();
+    }
+
+    void SyncTimer()
+    {
+        if (state != State.Playing)
+            return;
+        if (Background || dialog.activeSelf)
+        {
+            timer.Stop();
+            timeText.text = GameTimer.Format(timer.Elapsed);
+        }
+        else if (!timer.Running && GameData.MoveCount > 0)
+            timer.Begin();
     }
 
     // Android 返回鍵和編輯器 Esc 共用，第二次返回只取消對話框。
@@ -136,7 +186,7 @@ public class GameController : MonoBehaviour
 
     void Ask(Pending action)
     {
-        if (state != State.Playing || pending != Pending.None)
+        if (Background || state != State.Playing || pending != Pending.None)
             return;
         pending = action;
         if (!Busy)
@@ -145,15 +195,24 @@ public class GameController : MonoBehaviour
 
     void ShowDialog()
     {
-        timer.Stop();
-        timeText.text = GameTimer.Format(timer.Elapsed);
         bool restart = pending == Pending.Restart;
         string title = pending == Pending.Home ? "回首頁" : pending == Pending.Level ? "回關卡" : "重來";
         question.text = $"確定要{title}嗎？";
-        warning.text = restart ? $"本局進度將清除，重新打亂 {GameData.ScrambleMoves} 步。"
+        warning.text = restart ? "本局進度將清除，可重玩同一題或換新題。"
                                : "本局進度將清除，不會上傳成績。";
-        confirmLabel.text = title;
+        sameButton.gameObject.SetActive(restart);
+        ArrangeChoice(continueButton, restart, -1);
+        ArrangeChoice(confirmButton, restart, 1);
+        confirmLabel.text = restart ? "換新題" : title;
         dialog.SetActive(true);
+        SyncTimer();
+    }
+
+    static void ArrangeChoice(Button button, bool restart, int side)
+    {
+        var rect = button.GetComponent<RectTransform>();
+        rect.anchoredPosition = new Vector2(side * (restart ? 280 : 203), 0);
+        rect.sizeDelta = new Vector2(restart ? 256 : 375, rect.sizeDelta.y);
     }
 
     void ContinueGame()
@@ -164,19 +223,16 @@ public class GameController : MonoBehaviour
         if (!dialog.activeSelf)
             return;
         dialog.SetActive(false);
-        if (GameData.MoveCount > 0)
-            timer.Begin();
+        SyncTimer();
     }
 
     void Confirm()
     {
-        if (!dialog.activeSelf || state != State.Playing)
+        if (Background || !dialog.activeSelf || state != State.Playing)
             return;
         if (pending == Pending.Restart)
         {
-            pending = Pending.None;
-            dialog.SetActive(false);
-            Restart();
+            Restart(false);
         }
         else if (SceneLoader.TryLoad(pending == Pending.Home ? "Main" : "Level"))
         {
@@ -189,15 +245,19 @@ public class GameController : MonoBehaviour
     {
         if (state != State.Playing)
             return;
-        if (!timer.Running)
-            timer.Begin();
         GameData.MoveCount++;
+        SyncTimer();
         moveText.text = GameData.MoveCount.ToString();
-        if (!CubeSolvedChecker.IsSolved(rotator.transform))
+        bool solved = CubeSolvedChecker.IsSolved(rotator.transform);
+        if (!Background)
+            feedback.OnTurn(solved);
+        if (!solved)
             return;
         state = State.Solved;
         timer.Stop();
         GameData.ElapsedSeconds = timer.Elapsed;
+        GameData.CompletedScramble = scramble;
+        LocalProfile.Current.Record(GameData.PlayerName, GameData.Level, GameData.MoveCount, timer.Elapsed);
         timeText.text = GameTimer.Format(timer.Elapsed);
         statusText.text = "完成！";
         StartCoroutine(ShowResult());

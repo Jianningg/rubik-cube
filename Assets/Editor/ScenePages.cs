@@ -7,12 +7,23 @@ public static partial class ProjectBuilder
 {
     static void MainPage()
     {
-        Label("C U B E     L A B", 157, 37, Blue, 0, 900, true);
-        Label("魔術方塊", 335, 134, Ink, 0, 1000, true);
-        Label("3 × 3     /     立體解謎", 493, 39, Muted);
-        CubeAt(945, 790, true, true);
-        Go("Start", "開始挑戰", "Info", 0, 1513, 812, Blue, 52);
-        Go("Help", "玩法說明", "Help", 0, 1695, 812, Paper);
+        Label("C U B E     L A B", 130, 37, Blue, 0, 900, true);
+        Label("魔術方塊", 296, 134, Ink, 0, 1000, true);
+        Label("3 × 3     /     立體解謎", 451, 39, Muted);
+        CubeAt(875, 722, true, true);
+        Go("Start", "開始挑戰", "Info", 0, 1370, 812, Blue, 52);
+        Go("Help", "玩法說明", "Help", 0, 1548, 812, Paper);
+        var feedback = Feedback();
+        feedback.soundButton = Key("Sound", "音效", -209, 1730, 394, 120, Ink, 40);
+        feedback.vibrationButton = Key("Vibration", "震動", 209, 1730, 394, 120, Ink, 40);
+    }
+
+    static PlayFeedback Feedback()
+    {
+        cam.gameObject.AddComponent<AudioListener>();
+        var source = page.gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        return page.gameObject.AddComponent<PlayFeedback>();
     }
 
     static void Info()
@@ -44,16 +55,25 @@ public static partial class ProjectBuilder
         overlay.gameObject.SetActive(false);
     }
 
+    static Button Difficulty(string name, string title, float y, Color color, out Text record)
+    {
+        var button = Key(name, title, 0, y, 860, 176, color, 46);
+        var caption = button.GetComponentInChildren<Text>();
+        caption.rectTransform.anchoredPosition = Vector2.up * 35;
+        record = Label("", 1320, 33, caption.color, 0, 820, false, button.transform);
+        return button;
+    }
+
     static void Level()
     {
         Header("C H A L L E N G E", "選擇難度");
-        Label("選擇打亂步數，開始還原方塊", 435, 38, Muted);
+        Label("個人最佳紀錄", 428, 38, Muted);
         var level = page.gameObject.AddComponent<LevelPage>();
-        level.easyButton = Key("Easy", "簡易　　　 打亂 2 步", 0, 608, 860, 158, Mint, 47);
-        level.mediumButton = Key("Medium", "中等　　　 打亂 4 步", 0, 806, 860, 158, Sun, 47);
-        level.hardButton = Key("Hard", "困難　　　 打亂 6 步", 0, 1004, 860, 158, Blue, 47);
+        level.easyButton = Difficulty("Easy", "簡易　　 打亂 2 步", 600, Mint, out level.easyBest);
+        level.mediumButton = Difficulty("Medium", "中等　　 打亂 4 步", 824, Sun, out level.mediumBest);
+        level.hardButton = Difficulty("Hard", "困難　　 打亂 6 步", 1048, Blue, out level.hardBest);
         string range = $"{LevelPage.MinSteps}～{LevelPage.MaxSteps} 步";
-        level.customButton = Key("Custom", "自訂　　　 " + range, 0, 1202, 860, 158, Ink, 47);
+        level.customButton = Key("Custom", "自訂　　 " + range, 0, 1260, 860, 151, Ink, 46);
         level.learnButton = Key("Learn", "轉面示範", 0, 1470, 860, 136, Paper, 43);
         Go("Home", "回首頁", "Main", 0, 1650, 860, Paper);
 
@@ -93,6 +113,7 @@ public static partial class ProjectBuilder
     {
         CubeAt(577, 714);
         var game = page.gameObject.AddComponent<GameController>();
+        game.feedback = Feedback();
         game.rotator = cube;
         game.orbit = orbit;
         game.timer = page.gameObject.AddComponent<GameTimer>();
@@ -130,6 +151,7 @@ public static partial class ProjectBuilder
         game.question = Label("", 410, 58, Ink, 0, 860, true, box);
         game.warning = Label("", 886, 38, Muted, 0, 860, false, box);
         game.continueButton = Key("Continue", "繼續遊戲", -203, 1430, 375, 135, Blue, 43, box);
+        game.sameButton = Key("Same", "同一題", 0, 1430, 256, 135, Mint, 43, box);
         game.confirmButton = Key("ConfirmAction", "", 203, 1430, 375, 135, Paper, 43, box);
         game.confirmLabel = game.confirmButton.GetComponentInChildren<Text>(true);
     }
@@ -137,20 +159,23 @@ public static partial class ProjectBuilder
     static void Result()
     {
         Header("C O M P L E T E", "還原成功！");
-        CubeAt(625, 399, true);
+        CubeAt(584, 341, true);
         var result = page.gameObject.AddComponent<ResultPage>();
-        result.player = Label("", 917, 53, Ink, 0, 900, true);
-        result.level = Label("", 1007, 38, Blue, 0, 900, true);
-        Card("Stats", 0, 1204, 870, 214, Paper);
-        Label("步數", 1158, 35, Muted, -206, 330);
-        Label("完成時間", 1158, 35, Muted, 206, 330);
-        result.moves = Label("", 1242, 57, Ink, -206, 400, true);
-        result.time = Label("", 1242, 57, Ink, 206, 400, true);
-        result.hints = Label("", 1395, 40, Ink);
-        result.status = Label("", 1491, 36, Muted);
+        result.player = Label("", 822, 52, Ink, 0, 900, true);
+        result.level = Label("", 901, 38, Blue, 0, 900, true);
+        Card("Stats", 0, 1069, 870, 199, Paper);
+        Label("步數", 1025, 35, Muted, -206, 330);
+        Label("完成時間", 1025, 35, Muted, 206, 330);
+        result.moves = Label("", 1105, 56, Ink, -206, 400, true);
+        result.time = Label("", 1105, 56, Ink, 206, 400, true);
+        Label("個人最佳紀錄", 1234, 33, Muted);
+        result.best = Label("", 1306, 42, Blue, 0, 950, true);
+        result.hints = Label("", 1420, 36, Ink, -210, 410);
+        result.status = Label("", 1420, 34, Muted, 211, 545);
         result.uploader = page.gameObject.AddComponent<GoogleFormUploader>();
-        Go("Home", "回首頁", "Main", -219, 1692, 409, Paper);
-        Go("Level", "回關卡", "Level", 219, 1692, 409, Blue);
+        result.replay = Key("Replay", "再挑戰同一題", 0, 1570, 850, 136, Blue);
+        Go("Home", "回首頁", "Main", -220, 1750, 410, Paper);
+        Go("Level", "回關卡", "Level", 220, 1750, 410, Paper);
     }
 
     static void Learn()

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 
 // 隨機挑選不同軸的相鄰步驟，保留實際採用的打亂順序。
 public static class CubeScrambler
@@ -18,7 +19,8 @@ public static class CubeScrambler
         return moves;
     }
 
-    public static List<string> ScrambleCube(CubeRotator rotator, int count, System.Random rng)
+    public static List<string> ScrambleCube(CubeRotator rotator, int count, System.Random rng,
+                                            List<string> previous = null)
     {
         if (count < 1)
             throw new System.ArgumentOutOfRangeException(nameof(count));
@@ -27,6 +29,9 @@ public static class CubeScrambler
         while (true)
         {
             var moves = Generate(count, rng);
+            // 換新題時，避免短關卡剛好又抽到上一組。
+            if (previous != null && moves.SequenceEqual(previous))
+                continue;
             foreach (var move in moves)
                 rotator.RequestMove(move, false);
             if (!CubeSolvedChecker.IsSolved(rotator.transform))

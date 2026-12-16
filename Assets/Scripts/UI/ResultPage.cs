@@ -5,6 +5,8 @@ using UnityEngine.UI;
 public class ResultPage : MonoBehaviour
 {
     public Text player, level, moves, time, hints, status;
+    public Text best;
+    public Button replay;
     public GoogleFormUploader uploader;
 #if UNITY_EDITOR
     // 每次重開編輯器預設只在本機試玩。此選項不影響 GoogleTest 或 Android。
@@ -30,10 +32,16 @@ public class ResultPage : MonoBehaviour
 
     void Start()
     {
+        best.text = LocalProfile.Current.Best(GameData.PlayerName, GameData.Level);
+        replay.interactable = GameData.CompletedScramble != null;
+        replay.onClick.AddListener(() => {
+            if (GameData.CompletedScramble != null && SceneLoader.TryLoad("Game"))
+                GameData.ReplayRequested = true;
+        });
         player.text = GameData.PlayerName;
         level.text = GameData.Level;
         moves.text = GameData.MoveCount.ToString();
-        time.text = GameTimer.Format(GameData.ElapsedSeconds);
+        time.text = GameTimer.FormatPrecise(GameData.ElapsedSeconds);
         hints.text = $"使用提示 {GameData.HintCount} 次";
 #if UNITY_EDITOR
         if (!EditorAutoUpload)

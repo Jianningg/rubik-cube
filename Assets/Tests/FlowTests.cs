@@ -10,16 +10,34 @@ public abstract class LocalPlayFixture
 {
 #if UNITY_EDITOR
     bool previous;
+    LocalProfile previousProfile;
+    const string TestPrefix = "CubeLab.PlayTests.";
 
     [SetUp]
     public void UseLocalResults()
     {
         previous = ResultPage.EditorAutoUpload;
         ResultPage.EditorAutoUpload = false;
+        previousProfile = LocalProfile.Current;
+        LocalProfile.Current = new LocalProfile(TestPrefix);
+        GameData.ResetRound();
     }
 
     [TearDown]
-    public void RestoreUploadChoice() => ResultPage.EditorAutoUpload = previous;
+    public void RestoreUploadChoice()
+    {
+        ResultPage.EditorAutoUpload = previous;
+        LocalProfile.Current = previousProfile;
+        foreach (string name in new[] { "小明|困難", "小明|簡易", "小明|自訂 99 步", "甲|自訂 2 步" })
+        {
+            string key = TestPrefix + Hash128.Compute(name);
+            PlayerPrefs.DeleteKey(key + ".moves");
+            PlayerPrefs.DeleteKey(key + ".time");
+        }
+        PlayerPrefs.DeleteKey(TestPrefix + "Sound");
+        PlayerPrefs.DeleteKey(TestPrefix + "Vibration");
+        PlayerPrefs.Save();
+    }
 #endif
 }
 
@@ -229,15 +247,125 @@ public class FlowTests : LocalPlayFixture
     }
 
 #if UNITY_EDITOR
+    // 逐塊比較位置與方向，包含從畫面上看不到的面。
+    static string Pose(GameController game)
+    {
+        var pose = new System.Text.StringBuilder();
+        foreach (var block in game.rotator.cubies)
+        {
+            pose.Append(block.localPosition);
+            pose.Append(Vector3Int.RoundToInt(block.localRotation * Vector3.up));
+            pose.Append(Vector3Int.RoundToInt(block.localRotation * Vector3.forward));
+        }
+        return pose.ToString();
+    }
+
+    [UnityTest]
+    public IEnumerator BackgroundAndDialogPauseIndependently()
+    {
+        yield return Load("Level");
+        Click("Hard");
+        yield return Arrive("Game");
+        var game = Object.FindObjectOfType<GameController>();
+        game.SendMessage("OnApplicationPause", true);
+        game.SendMessage("OnApplicationPause", false);
+        Assert.IsFalse(game.timer.Running);
+        Click("U");
+        yield return Rest(game);
+        yield return new WaitForSeconds(0.15f);
+        game.SendMessage("OnApplicationFocus", false);
+        game.SendMessage("OnApplicationPause", true);
+        float pausedAt = game.timer.Elapsed;
+        Click("R");
+        yield return new WaitForSeconds(0.3f);
+        Assert.AreEqual(pausedAt, game.timer.Elapsed);
+        Assert.AreEqual(1, GameData.MoveCount);
+        game.SendMessage("OnApplicationFocus", true);
+        Assert.IsFalse(game.timer.Running);
+        game.SendMessage("OnApplicationPause", false);
+        Assert.IsTrue(game.timer.Running);
+        yield return null;
+        Assert.GreaterOrEqual(game.timer.Elapsed, pausedAt);
+        Click("Home");
+        game.SendMessage("OnApplicationPause", true);
+        game.SendMessage("OnApplicationPause", false);
+        Assert.IsFalse(game.timer.Running);
+        Assert.IsTrue(game.dialog.activeSelf);
+        Click("Continue");
+        Assert.IsTrue(game.timer.Running);
+        Click("L");
+        game.SendMessage("OnApplicationPause", true);
+        yield return Rest(game);
+        Assert.IsFalse(game.timer.Running);
+        game.SendMessage("OnApplicationPause", false);
+        Assert.IsTrue(game.timer.Running);
+    }
+
+    [UnityTest]
+    public IEnumerator FeedbackControlsSurviveSceneChanges()
+    {
+        yield return Load("Main");
+        Assert.AreEqual(1, Object.FindObjectsOfType<AudioListener>().Length);
+        Click("Sound");
+        Click("Vibration");
+        yield return Load("Main");
+        var feedback = Object.FindObjectOfType<PlayFeedback>();
+        Assert.AreEqual("音效　關", feedback.soundButton.GetComponentInChildren<Text>().text);
+        Assert.AreEqual("震動　開", feedback.vibrationButton.GetComponentInChildren<Text>().text);
+        var source = feedback.GetComponent<AudioSource>();
+        feedback.OnTurn(true);
+        Assert.IsFalse(source.isPlaying);
+        Click("Sound");
+        feedback.OnTurn(true);
+        yield return null;
+        Assert.IsTrue(source.isPlaying);
+        Click("Sound");
+        Assert.IsFalse(source.isPlaying);
+    }
+
+    [UnityTest]
+    public IEnumerator SamePuzzleAfterLongScramble()
+    {
+        yield return Load("Level");
+        Click("Custom");
+        Object.FindObjectOfType<InputField>().text = "99";
+        Click("PlayCustom");
+        yield return Arrive("Game");
+        var game = Object.FindObjectOfType<GameController>();
+        var original = Pose(game);
+        Click("Hint");
+        var hint = game.hintText.text;
+        Click("Flip");
+        yield return Rest(game);
+        Click("F");
+        yield return Rest(game);
+        Click("Restart");
+        Click("Same");
+        Assert.AreEqual(original, Pose(game));
+        Assert.AreEqual(Quaternion.identity, game.orbit.TargetRotation);
+        Assert.AreEqual(0, GameData.MoveCount);
+        Assert.AreEqual(0, GameData.HintCount);
+        Assert.IsFalse(game.timer.Running);
+        Click("Hint");
+        Assert.AreEqual(hint, game.hintText.text);
+        Click("Undo");
+        Assert.IsFalse(game.rotator.IsBusy);
+        Click("Restart");
+        Click("ConfirmAction");
+        Assert.AreNotEqual(original, Pose(game));
+    }
+
     [UnityTest]
     public IEnumerator CustomSolveWinsOverExit()
     {
+        GameData.PlayerName = "甲";
         yield return Load("Level");
         Click("Custom");
         Object.FindObjectOfType<InputField>().text = "2";
         Click("PlayCustom");
         yield return Arrive("Game");
         var game = Object.FindObjectOfType<GameController>();
+        string original = Pose(game);
         for (int i = 0; i < 2; i++)
         {
             Click("Hint");
@@ -252,6 +380,20 @@ public class FlowTests : LocalPlayFixture
         Assert.AreEqual("自訂 2 步", result.level.text);
         Assert.AreEqual("2", result.moves.text);
         Assert.AreEqual("本機試玩，未上傳", result.status.text);
+        Assert.That(result.best.text, Does.Contain("最少 2 步"));
+        Click("Replay");
+        Click("Replay");
+        yield return Arrive("Game");
+        var replay = Object.FindObjectOfType<GameController>();
+        Assert.AreEqual(original, Pose(replay));
+        Assert.AreEqual(0, GameData.MoveCount);
+        Assert.IsFalse(replay.timer.Running);
+        Assert.IsFalse(GameData.ReplayRequested);
+        Click("Level");
+        Click("ConfirmAction");
+        yield return Arrive("Level");
+        Click("Custom");
+        Assert.That(Object.FindObjectOfType<LevelPage>().feedback.text, Does.Contain("最少 2 步"));
     }
 #endif
 

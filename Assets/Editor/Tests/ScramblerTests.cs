@@ -6,6 +6,22 @@ using System.Collections.Generic;
 public class ScramblerTests : CubeFixture
 {
     [Test]
+    public void NewPuzzleSkipsTheSameSequence()
+    {
+        var cube = NewCube();
+        try
+        {
+            var previous = CubeScrambler.Generate(2, new System.Random(17));
+            var next = CubeScrambler.ScrambleCube(cube, 2, new System.Random(17), previous);
+            CollectionAssert.AreNotEqual(previous, next);
+        }
+        finally
+        {
+            Kill(cube);
+        }
+    }
+
+    [Test]
     public void Generate_HasRequestedLength()
     {
         foreach (int n in new[] { 2, 4, 6 })

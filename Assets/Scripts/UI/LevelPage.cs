@@ -12,9 +12,14 @@ public class LevelPage : MonoBehaviour
     public InputField steps;
     public Button minus, plus, playCustom, cancelCustom;
     public Text feedback;
+    public Text easyBest, mediumBest, hardBest;
 
     void Start()
     {
+        var profile = LocalProfile.Current;
+        easyBest.text = profile.Best(GameData.PlayerName, "簡易");
+        mediumBest.text = profile.Best(GameData.PlayerName, "中等");
+        hardBest.text = profile.Best(GameData.PlayerName, "困難");
         easyButton.onClick.AddListener(() => Play("簡易", 2));
         mediumButton.onClick.AddListener(() => Play("中等", 4));
         hardButton.onClick.AddListener(() => Play("困難", 6));
@@ -52,7 +57,8 @@ public class LevelPage : MonoBehaviour
         playCustom.interactable = valid;
         minus.interactable = valid && count > MinSteps;
         plus.interactable = valid && count < MaxSteps;
-        feedback.text = valid ? $"打亂 {count} 步" : $"請輸入 {MinSteps}～{MaxSteps} 的整數";
+        feedback.text = valid ? LocalProfile.Current.Best(GameData.PlayerName, $"自訂 {count} 步")
+                              : $"請輸入 {MinSteps}～{MaxSteps} 的整數";
         feedback.color = valid ? new Color32(65, 85, 123, 255) : new Color32(169, 40, 54, 255);
     }
 
@@ -72,6 +78,7 @@ public class LevelPage : MonoBehaviour
     {
         if (!SceneLoader.TryLoad("Game"))
             return false;
+        GameData.ResetRound();
         GameData.Level = level;
         GameData.ScrambleMoves = count;
         return true;
