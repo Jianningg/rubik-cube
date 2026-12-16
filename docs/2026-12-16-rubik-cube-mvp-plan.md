@@ -107,8 +107,8 @@ public class SmokeTests {
   - `public static class GoogleFormConfig { public const string FormResponseUrl, EntryName, EntryLevel, EntryMoves, EntrySeconds; }`
   - `public class GoogleFormUploader : MonoBehaviour { public void Send(string playerName, string level, int moves, int seconds, System.Action<bool, string> onDone) }`：onDone 的參數是（是否成功, 要顯示的訊息）
 
-- [ ] **Step 1：取得使用者的 Google 表單設定**：4 個「簡答」欄位（姓名、難度、步數、完成時間（秒）），不設回答驗證；關掉「收集電子郵件地址」「限制每人只能回覆一次」，以及任何需要登入的設定。用「取得預先填入的連結」拿到 4 個 `entry.xxxxx`，把表單網址的 `viewform` 換成 `formResponse`，貼給 Claude
-- [x] **Step 2：實作 `GoogleFormConfig`**：只放使用者提供的值。目前留空，未設定時不送出
+- [x] **Step 1** 已依使用者提供的 RubikCube 預填連結確認姓名、難度、步數、完成時間（秒）及對應欄位。
+- [x] **Step 2：實作 `GoogleFormConfig`**：只放使用者提供的值。已接入四個欄位，未設定時不送出
 - [x] **Step 3：實作 `GoogleFormUploader.Send`**：
   - 先檢查 `Application.internetReachability == NotReachable`，是的話直接 `onDone(false, "上傳失敗，請確認網路")`
   - 否則用 Coroutine：`WWWForm` 加入 4 個欄位 → `UnityWebRequest.Post` → `www.timeout = 10` → `yield return www.SendWebRequest()`
@@ -117,7 +117,7 @@ public class SmokeTests {
 - [x] **Step 4：實作 `GoogleTestPage`**：Start 時用 `onClick.AddListener` 綁定按鈕；按下後狀態文字顯示 `上傳中…`，並送出 `("測試", "簡易", 1, 1)`；收到結果後顯示 onDone 的訊息
 - [x] **Step 5：交付編輯器步驟**：建 GoogleTest 場景、Canvas（照 Global Constraints 設定）、一顆 Button、一個 Text，以及一個掛了 `GoogleFormUploader` 和 `GoogleTestPage` 的空物件，並把欄位拖好
 - [ ] **Step 6：驗證**：
-  - 按 Play，再按按鈕。預期：狀態文字變成 `上傳成功`，Google 表單的回覆分頁多一筆「測試／簡易／1／1」
+  - [x] Unity GoogleTest 單次驗證顯示「上傳成功」，Google 確認收到表單。未額外讀取回覆清單。
   - 關掉電腦的 Wi-Fi 再按一次。預期：顯示 `上傳失敗，請確認網路`，畫面沒有卡住
 - [x] **Step 7：Commit**：`feat: Google 表單上傳與測試場景`
 
@@ -432,7 +432,7 @@ t.localRotation = Quaternion.LookRotation(f, u);
   - 「回首頁」「回關卡」用 SceneButton，上傳中也能按
 
 - [x] **Step 1：實作並交付編輯器步驟**：Build Settings 依序加入 Main、Help、Info、Level、Game、Result、Learn（Learn 先放空場景），並把 GoogleTest 移出
-- [ ] **Step 2：全流程驗證**：Main → Info（名字留空 → 跳出 Popup）→ 輸入姓名 → Level 選簡易 → 解開 → 1 秒後進入 Result，資料正確 → 表單多一筆 → 按回關卡再玩一次，步數和時間都從 0 開始（Review Focus 5）
+- [ ] **Step 2：全流程驗證**：編輯器須先勾選 Cube Lab → 自動上傳遊戲成績。Main → Info（名字留空 → 跳出 Popup）→ 輸入姓名 → Level 選簡易 → 解開 → 1 秒後進入 Result，資料正確 → 表單多一筆 → 按回關卡再玩一次，步數和時間都從 0 開始（Review Focus 5）
 - [ ] **Step 3：Review Focus 2**：手機開飛航模式走到 Result。預期：馬上顯示 `上傳失敗，請確認網路`，兩顆按鈕都能按。換成很慢的網路，10 秒內一定會出現結果
 - [x] **Step 4：Commit**：`feat: Result 與雲端上傳，全流程串接`；在 docs/verification.md 記錄驗收進度
 

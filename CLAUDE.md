@@ -11,8 +11,8 @@
 ## 進度
 
 - [x] 八個場景、3D 方塊、全流程、滑動、提示、復原及學習示範。
-- [x] EditMode 43 項與 PlayMode 7 項通過。詳見 docs/verification.md。
-- [ ] 實際 Google 表單寫入、Android 真機驗收及錄影。
+- [x] EditMode 44 項與 PlayMode 7 項通過。詳見 docs/verification.md。
+- [x] 編輯器 GoogleTest 單筆驗證已收到 Google 確認。日常編輯器試玩預設不自動上傳，測完整上傳流程時勾選 Cube Lab → 自動上傳遊戲成績。
+- [ ] Android 真機驗收及錄影。
 - [ ] GitHub 備份，待明確確認。
-
 - [x] 已產生及驗證遊戲和 GoogleTest 兩個 Android 安裝包。
