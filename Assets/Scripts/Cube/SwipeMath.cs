@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// 從貼紙所在位置及手指方向，推算被拖曳的外層。
+// 從貼紙位置及手指方向決定轉軸，座標為 0 時移動中層。
 public static class SwipeMath
 {
     public static string SwipeToMove(Vector3 faceNormal, Vector3 cubiePos, Vector3 worldDrag)
@@ -8,7 +8,7 @@ public static class SwipeMath
         var axis = Vector3.Cross(faceNormal, worldDrag);
         int layer = Mathf.RoundToInt(Vector3.Dot(cubiePos, axis));
         if (layer == 0)
-            return null;
+            return CubeMove.SliceFromAxis(axis);
         return CubeMove.Make(CubeMove.FaceFromNormal(axis * layer), layer < 0);
     }
 

@@ -64,12 +64,32 @@ public class FlowTests : LocalPlayFixture
     IEnumerator Rest(GameController game)
     {
         double deadline = Time.realtimeSinceStartupAsDouble + 4;
-        while ((game.rotator.IsBusy || game.orbit.IsBusy) && Time.realtimeSinceStartupAsDouble < deadline)
+        while ((game.rotator.IsBusy) && Time.realtimeSinceStartupAsDouble < deadline)
             yield return null;
-        Assert.IsFalse(game.rotator.IsBusy || game.orbit.IsBusy);
+        Assert.IsFalse(game.rotator.IsBusy);
     }
 
     void Click(string name) => GameObject.Find(name).GetComponent<Button>().onClick.Invoke();
+
+    static void SwipeMove(GameController game, string move)
+    {
+        var input = game.GetComponent<SwipeInput>();
+        var cam = input.cam;
+        Physics.SyncTransforms();
+        Assert.IsTrue(ViewMapper.HintPath(move, -cam.transform.forward, out var a, out var b), move);
+        input.Begin(cam.WorldToScreenPoint(a), -999);
+        input.End(cam.WorldToScreenPoint(b));
+    }
+
+    static void DragSpace(GameController game, Vector2 delta)
+    {
+        var input = game.GetComponent<SwipeInput>();
+        var cam = input.cam;
+        Vector2 start = new Vector2(0.05f * cam.pixelWidth, 0.82f * cam.pixelHeight);
+        input.Begin(start, -999);
+        input.Move(start + delta * cam.pixelWidth);
+        input.End(start + delta * cam.pixelWidth);
+    }
 
     [UnityTest]
     public IEnumerator NavigationAndReplay()
@@ -104,7 +124,7 @@ public class FlowTests : LocalPlayFixture
         Click("Undo");
         Assert.AreEqual(0, GameData.MoveCount);
         for (int i = 0; i < 10; i++)
-            Click("R");
+            game.PlayerMove("R");
         Assert.IsTrue(game.rotator.IsBusy);
         Assert.IsFalse(game.CanSwipe);
         Assert.IsFalse(game.timer.Running);
@@ -122,20 +142,20 @@ public class FlowTests : LocalPlayFixture
         Assert.AreEqual(0, GameData.MoveCount);
         Assert.IsFalse(game.timer.Running);
         Click("Hint");
-        Click("Flip");
-        Assert.IsFalse(game.CanSwipe);
+        game.orbit.transform.rotation = Quaternion.Euler(0, 180, 0);
+        Assert.IsTrue(game.CanSwipe);
         yield return Rest(game);
         for (int i = 0; i < 6; i++)
         {
             if (i > 0)
                 Click("Hint");
-            Click(game.hintText.text.Replace("下一步：", ""));
+            SwipeMove(game, game.arrow.Move);
             yield return Rest(game);
         }
         Assert.IsTrue(CubeSolvedChecker.IsSolved(game.rotator.transform));
         Click("Hint");
         Click("Restart");
-        Click("F");
+        game.PlayerMove("F");
         Assert.AreEqual(6, GameData.MoveCount);
         Assert.AreEqual(6, GameData.HintCount);
         Assert.IsFalse(game.timer.Running);
@@ -198,22 +218,22 @@ public class FlowTests : LocalPlayFixture
         Assert.IsTrue(game.CanSwipe);
         Assert.IsFalse(game.timer.Running);
         Click("Hint");
-        Click(game.hintText.text.Replace("下一步：", ""));
+        SwipeMove(game, game.arrow.Move);
         Click("Level");
         yield return Rest(game);
         yield return null;
         Assert.IsFalse(game.CanSwipe);
         Assert.IsFalse(game.timer.Running);
         float paused = game.timer.Elapsed;
-        Click("R");
+        game.PlayerMove("R");
         Click("Hint");
         Click("Undo");
-        Click("Right");
+        DragSpace(game, Vector2.right);
         yield return new WaitForSeconds(0.25f);
         Assert.AreEqual(paused, game.timer.Elapsed);
         Assert.AreEqual(1, GameData.MoveCount);
         Assert.AreEqual(1, GameData.HintCount);
-        Assert.IsFalse(game.orbit.IsBusy || game.rotator.IsBusy);
+        Assert.IsFalse(game.rotator.IsBusy);
         Click("Continue");
         Assert.IsTrue(game.CanSwipe && game.timer.Running);
         yield return new WaitForSeconds(0.2f);
@@ -270,13 +290,13 @@ public class FlowTests : LocalPlayFixture
         game.SendMessage("OnApplicationPause", true);
         game.SendMessage("OnApplicationPause", false);
         Assert.IsFalse(game.timer.Running);
-        Click("U");
+        game.PlayerMove("U");
         yield return Rest(game);
         yield return new WaitForSeconds(0.15f);
         game.SendMessage("OnApplicationFocus", false);
         game.SendMessage("OnApplicationPause", true);
         float pausedAt = game.timer.Elapsed;
-        Click("R");
+        game.PlayerMove("R");
         yield return new WaitForSeconds(0.3f);
         Assert.AreEqual(pausedAt, game.timer.Elapsed);
         Assert.AreEqual(1, GameData.MoveCount);
@@ -293,7 +313,7 @@ public class FlowTests : LocalPlayFixture
         Assert.IsTrue(game.dialog.activeSelf);
         Click("Continue");
         Assert.IsTrue(game.timer.Running);
-        Click("L");
+        game.PlayerMove("L");
         game.SendMessage("OnApplicationPause", true);
         yield return Rest(game);
         Assert.IsFalse(game.timer.Running);
@@ -324,6 +344,96 @@ public class FlowTests : LocalPlayFixture
     }
 
     [UnityTest]
+    public IEnumerator SliceGesturesHintsAndUndoFollowTheView()
+    {
+        yield return Load("Level");
+        Click("Easy");
+        yield return Arrive("Game");
+        var game = Object.FindObjectOfType<GameController>();
+        string original = Pose(game);
+        foreach (string slice in new[] { "M", "E", "S" })
+        {
+            SwipeMove(game, slice);
+            game.PlayerMove("U");
+            yield return Rest(game);
+            Assert.AreNotEqual(original, Pose(game));
+            Click("Hint");
+            Assert.AreEqual(slice + "'", game.arrow.Move);
+            Click("Undo");
+            yield return Rest(game);
+            Assert.AreEqual(original, Pose(game));
+        }
+        Assert.AreEqual(6, GameData.MoveCount);
+        SwipeMove(game, "M");
+        yield return Rest(game);
+        Click("Hint");
+        game.orbit.transform.rotation = Quaternion.Euler(0, 90, 0);
+        yield return Rest(game);
+        Assert.AreEqual("M'", game.arrow.Move);
+        SwipeMove(game, game.arrow.Move);
+        yield return Rest(game);
+        Assert.AreEqual(original, Pose(game));
+        Assert.AreEqual(8, GameData.MoveCount);
+        Click("Restart");
+        Click("Same");
+        Assert.AreEqual(original, Pose(game));
+        Assert.AreEqual(0, GameData.MoveCount);
+        Assert.AreEqual(0, GameData.HintCount);
+    }
+
+    [UnityTest]
+    public IEnumerator DragFromEmptySpaceNeverTurnsALayer()
+    {
+        yield return Load("Game");
+        var game = Object.FindObjectOfType<GameController>();
+        var original = Pose(game);
+        DragSpace(game, new Vector2(0.70f, -0.50f));
+        var after = game.orbit.transform.rotation;
+        Assert.Greater(Quaternion.Angle(Quaternion.identity, after), 100);
+        yield return new WaitForSeconds(0.1f);
+        Assert.Greater(Quaternion.Angle(after, game.orbit.transform.rotation), 0.1f);
+        Assert.AreEqual(original, Pose(game));
+        Assert.IsFalse(game.timer.Running);
+        Assert.AreEqual(0, GameData.MoveCount);
+        DragSpace(game, Vector2.zero);
+        DragSpace(game, Vector2.zero);
+        Assert.AreEqual(Quaternion.identity, game.orbit.transform.rotation);
+        game.orbit.transform.rotation = Quaternion.Euler(15, 25, 40);
+        Click("Home");
+        var locked = game.orbit.transform.rotation;
+        DragSpace(game, Vector2.left);
+        Assert.AreEqual(locked, game.orbit.transform.rotation);
+        Click("Continue");
+        Assert.AreEqual(0, GameData.MoveCount);
+    }
+
+    [UnityTest]
+    public IEnumerator AllTurnsCanBeSwipedAtAnObliqueAngle()
+    {
+        yield return Load("Level");
+        Click("Hard");
+        yield return Arrive("Game");
+        var game = Object.FindObjectOfType<GameController>();
+        var original = Pose(game);
+        var cam = game.GetComponent<SwipeInput>().cam;
+        game.orbit.transform.rotation = Quaternion.FromToRotation(-cam.transform.forward,
+                                                                  new Vector3(-4, -7, 5).normalized);
+        string lastTurn = null;
+        game.rotator.MoveFinished += move => lastTurn = move;
+        foreach (string move in CubeMove.AllMoves)
+        {
+            SwipeMove(game, move);
+            yield return Rest(game);
+            Assert.AreEqual(move, lastTurn);
+            SwipeMove(game, CubeMove.Inverse(move));
+            yield return Rest(game);
+            Assert.AreEqual(CubeMove.Inverse(move), lastTurn);
+            Assert.AreEqual(original, Pose(game));
+        }
+        Assert.AreEqual(36, GameData.MoveCount);
+    }
+
+    [UnityTest]
     public IEnumerator SamePuzzleAfterLongScramble()
     {
         yield return Load("Level");
@@ -334,20 +444,20 @@ public class FlowTests : LocalPlayFixture
         var game = Object.FindObjectOfType<GameController>();
         var original = Pose(game);
         Click("Hint");
-        var hint = game.hintText.text;
-        Click("Flip");
+        var hint = game.arrow.Move;
+        DragSpace(game, new Vector2(0.21f, 0.43f));
         yield return Rest(game);
-        Click("F");
+        game.PlayerMove("F");
         yield return Rest(game);
         Click("Restart");
         Click("Same");
         Assert.AreEqual(original, Pose(game));
-        Assert.AreEqual(Quaternion.identity, game.orbit.TargetRotation);
+        Assert.AreEqual(Quaternion.identity, game.orbit.transform.rotation);
         Assert.AreEqual(0, GameData.MoveCount);
         Assert.AreEqual(0, GameData.HintCount);
         Assert.IsFalse(game.timer.Running);
         Click("Hint");
-        Assert.AreEqual(hint, game.hintText.text);
+        Assert.AreEqual(hint, game.arrow.Move);
         Click("Undo");
         Assert.IsFalse(game.rotator.IsBusy);
         Click("Restart");
@@ -369,7 +479,7 @@ public class FlowTests : LocalPlayFixture
         for (int i = 0; i < 2; i++)
         {
             Click("Hint");
-            Click(game.hintText.text.Replace("下一步：", ""));
+            SwipeMove(game, game.arrow.Move);
             if (i == 1)
                 Click("Home");
             yield return Rest(game);
@@ -423,7 +533,7 @@ public class FlowTests : LocalPlayFixture
                 count++;
             }
             Assert.AreEqual(27, count);
-            Click(view == 3 ? "Flip" : "Left");
+            game.orbit.transform.rotation = Quaternion.Euler(0, (view + 1) * 90, view >= 3 ? 180 : 0);
             yield return Rest(game);
         }
     }

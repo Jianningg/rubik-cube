@@ -6,6 +6,13 @@ using System.Collections.Generic;
 public class ScramblerTests : CubeFixture
 {
     [Test]
+    public void RegularPuzzlesKeepOuterFaceScrambles()
+    {
+        foreach (string move in CubeScrambler.Generate(1000, new System.Random(3)))
+            Assert.IsTrue(CubeMove.Faces.Contains(move[0].ToString()));
+    }
+
+    [Test]
     public void NewPuzzleSkipsTheSameSequence()
     {
         var cube = NewCube();

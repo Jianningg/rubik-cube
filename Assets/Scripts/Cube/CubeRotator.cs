@@ -36,9 +36,11 @@ public class CubeRotator : MonoBehaviour
             pivot.SetParent(transform, false);
         }
         pivot.localRotation = Quaternion.identity;
-        var n = CubeMove.FaceNormal(CubeMove.FaceOf(worldMove));
+        char layer = CubeMove.FaceOf(worldMove);
+        var n = CubeMove.TurnAxis(layer);
+        int coordinate = CubeMove.IsSlice(layer) ? 0 : 1;
         foreach (var t in cubies)
-            if (Mathf.RoundToInt(Vector3.Dot(t.localPosition, n)) == 1)
+            if (Mathf.RoundToInt(Vector3.Dot(t.localPosition, n)) == coordinate)
                 t.SetParent(pivot, true);
         var end = Quaternion.AngleAxis(CubeMove.IsPrime(worldMove) ? -90 : 90, n);
         if (animate)

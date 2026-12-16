@@ -5,6 +5,52 @@ using System.Collections.Generic;
 // 驗證轉面 CubeRotator。
 public class CubeRotatorTests : CubeFixture
 {
+    [TestCase("M", "L")]
+    [TestCase("E", "D")]
+    [TestCase("S", "F")]
+    public void SliceTurnsExactlyNineCubies(string move, string reference)
+    {
+        var cube = NewCube();
+        try
+        {
+            var axis = CubeMove.FaceNormal(reference[0]);
+            var before = cube.cubies.ConvertAll(t => t.localPosition);
+            Assert.IsTrue(cube.RequestMove(move, false));
+            int moved = 0;
+            for (int i = 0; i < before.Count; i++)
+            {
+                bool middle = Vector3.Dot(before[i], axis) == 0;
+                var rotation = middle ? Quaternion.AngleAxis(90, axis) : Quaternion.identity;
+                Assert.Less(Vector3.Distance(rotation * before[i], cube.cubies[i].localPosition), 0.001f);
+                Assert.Less(Quaternion.Angle(rotation, cube.cubies[i].localRotation), 0.1f);
+                if (cube.cubies[i].localRotation != Quaternion.identity)
+                    moved++;
+            }
+            Assert.AreEqual(9, moved);
+            Assert.IsFalse(CubeSolvedChecker.IsSolved(cube.transform));
+            Assert.IsTrue(cube.RequestMove(move + "'", false));
+            Assert.IsTrue(CubeSolvedChecker.IsSolved(cube.transform));
+        }
+        finally { Kill(cube); }
+    }
+
+    [TestCase("L M R'")]
+    [TestCase("D E U'")]
+    [TestCase("F S B'")]
+    public void WholeCubeRotationStillCountsAsSolved(string formula)
+    {
+        var cube = NewCube();
+        try
+        {
+            var moves = CubeMove.ParseFormula(formula);
+            Assert.AreEqual(3, moves.Count);
+            foreach (string move in moves)
+                cube.RequestMove(move, false);
+            Assert.IsTrue(CubeSolvedChecker.IsSolved(cube.transform));
+        }
+        finally { Kill(cube); }
+    }
+
     [Test]
     public void EveryMove_FourTimes_ReturnsSolved()
     {

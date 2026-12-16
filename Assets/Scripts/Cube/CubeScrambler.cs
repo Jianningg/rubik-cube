@@ -10,7 +10,8 @@ public static class CubeScrambler
         int previous = -1;
         while (moves.Count < count)
         {
-            string move = CubeMove.AllMoves[rng.Next(CubeMove.AllMoves.Length)];
+            // 保留原先的關卡難度與打亂分布，中層由玩家自由操作。
+            string move = CubeMove.OuterMoves[rng.Next(CubeMove.OuterMoves.Length)];
             if (CubeMove.AxisOf(move) == previous)
                 continue;
             moves.Add(move);

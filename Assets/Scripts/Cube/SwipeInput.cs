@@ -1,52 +1,141 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-// 只從非 UI 上的貼紙開始拖曳，途中若有其他操作即取消追蹤。
+// 起手位置決定整段手勢。從空白處拖過方塊也只會移動視角。
 public class SwipeInput : MonoBehaviour
 {
     public Camera cam;
+    public CameraOrbit orbit;
     public GameController game;
+    public LearnPage lesson;
+    enum Gesture { None, Look, Slice }
+    Gesture gesture;
     Sticker startTile;
-    Vector2 start;
+    Vector2 start, last, tapPoint;
+    float tapTime = -1, pressTime;
+    bool dragged;
     int finger;
+
+    bool Available => game ? game.CanSwipe : lesson && !lesson.Playing;
 
     void LateUpdate()
     {
-        if (!game.CanSwipe || Input.touchCount > 1)
+        if (!Available || Input.touchCount > 1)
         {
-            startTile = null;
+            Cancel();
             return;
         }
-        Vector2 point = Input.mousePosition;
-        if (Input.GetMouseButtonDown(0))
+
+        if (Input.touchCount == 1)
         {
-            startTile = null;
-            finger = Input.touchCount > 0 ? Input.GetTouch(0).fingerId : -1;
-            if (EventSystem.current != null && EventSystem.current.IsPointerOverGameObject(finger))
-                return;
-            if (Physics.Raycast(cam.ScreenPointToRay(point), out RaycastHit hit))
+            Touch touch = Input.GetTouch(0);
+            if (touch.phase == TouchPhase.Began)
+                Begin(touch.position, touch.fingerId);
+            else if (finger != touch.fingerId || touch.phase == TouchPhase.Canceled)
+                Cancel();
+            else if (touch.phase == TouchPhase.Ended)
+                End(touch.position);
+            else
+                Move(touch.position);
+        }
+        else if (Input.GetMouseButtonDown(0))
+            Begin(Input.mousePosition, -1);
+        else if (Input.GetMouseButtonUp(0))
+            End(Input.mousePosition);
+        else if (Input.GetMouseButton(0))
+            Move(Input.mousePosition);
+        else if (gesture == Gesture.None)
+            orbit.Coast(cam, Time.unscaledDeltaTime);
+        else
+            Cancel();
+    }
+
+    void OnApplicationFocus(bool focused)
+    {
+        if (!focused)
+            Cancel();
+    }
+
+    void OnApplicationPause(bool paused)
+    {
+        if (paused)
+            Cancel();
+    }
+
+    void Cancel()
+    {
+        gesture = Gesture.None;
+        tapTime = -1;
+        orbit.StopMotion();
+    }
+
+    public void Begin(Vector2 point, int pointer)
+    {
+        gesture = Gesture.None;
+        orbit.StopMotion();
+        if (!Available || (EventSystem.current && EventSystem.current.IsPointerOverGameObject(pointer)))
+        {
+            tapTime = -1;
+            return;
+        }
+        finger = pointer;
+        start = last = point;
+        pressTime = Time.unscaledTime;
+        dragged = false;
+        if (Physics.Raycast(cam.ScreenPointToRay(point), out RaycastHit hit))
+        {
+            tapTime = -1;
+            startTile = hit.collider.GetComponent<Sticker>();
+            if (game && startTile)
+                gesture = Gesture.Slice;
+        }
+        else
+            gesture = Gesture.Look;
+    }
+
+    public void Move(Vector2 point)
+    {
+        if (gesture != Gesture.Look || !Available)
+            return;
+        if (!dragged && Vector2.Distance(point, start) < cam.pixelWidth * 0.009f)
+            return;
+        dragged = true;
+        tapTime = -1;
+        orbit.Drag(cam, point - last, Time.unscaledDeltaTime);
+        last = point;
+    }
+
+    public void End(Vector2 point)
+    {
+        if (!Available)
+        {
+            Cancel();
+            return;
+        }
+        if (gesture == Gesture.Look)
+        {
+            Move(point);
+            if (!dragged && Time.unscaledTime - pressTime < 0.28f)
             {
-                startTile = hit.collider.GetComponent<Sticker>();
-                start = point;
+                if (Time.unscaledTime - tapTime < 0.34f && Vector2.Distance(point, tapPoint) < cam.pixelWidth * 0.08f)
+                {
+                    orbit.ResetView();
+                    tapTime = -1;
+                }
+                else
+                {
+                    tapPoint = point;
+                    tapTime = Time.unscaledTime;
+                }
             }
         }
-        if (!startTile)
-            return;
-        if (Input.touchCount > 0 &&
-            (Input.GetTouch(0).fingerId != finger || Input.GetTouch(0).phase == TouchPhase.Canceled))
-        {
-            startTile = null;
-            return;
-        }
-        if (!Input.GetMouseButtonUp(0))
-            return;
-        var tile = startTile.transform;
-        startTile = null;
-        Vector2 swipe = point - start;
-        if (swipe.magnitude < 30)
-            return;
+        else if (gesture == Gesture.Slice && startTile && Vector2.Distance(point, start) >= cam.pixelWidth * 0.028f)
+            Turn(startTile.transform, point - start);
+        gesture = Gesture.None;
+    }
 
-        // 將面上的兩條軸投影到畫面，選最接近手勢的方向。
+    void Turn(Transform tile, Vector2 swipe)
+    {
         var n = CubeSolvedChecker.StickerNormal(tile);
         var t1 = n.x == 0 ? Vector3.right : Vector3.up;
         var t2 = Vector3.Cross(n, t1);

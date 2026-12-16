@@ -111,7 +111,7 @@ public static partial class ProjectBuilder
 
     static void Game()
     {
-        CubeAt(577, 714);
+        CubeAt(788, 850);
         var game = page.gameObject.AddComponent<GameController>();
         game.feedback = Feedback();
         game.rotator = cube;
@@ -120,31 +120,24 @@ public static partial class ProjectBuilder
         var swipe = page.gameObject.AddComponent<SwipeInput>();
         swipe.cam = cam;
         swipe.game = game;
-        Label("難度", 74, 33, Muted, -338, 260);
-        Label("步數", 74, 33, Muted, 0, 260);
-        Label("時間", 74, 33, Muted, 338, 260);
-        game.levelText = Label("", 148, 53, Blue, -338, 340, true);
-        game.moveText = Label("", 148, 53, Ink, 0, 300, true);
-        game.timeText = Label("", 148, 53, Ink, 338, 320, true);
-        game.homeButton = Key("Home", "回首頁", -365, 1005, 222, 100, Paper, 36);
-        game.levelButton = Key("Level", "回關卡", 365, 1005, 222, 100, Paper, 36);
-        game.statusText = Label("", 1005, 36, Muted, 0, 490);
-        game.hintText = Label("", 1005, 46, Blue, 0, 490, true);
-        game.leftButton = Key("Left", "向左看", -325, 1139, 303, 116, Paper, 39);
-        game.flipButton = Key("Flip", "翻面", 0, 1139, 303, 116, Paper, 39);
-        game.rightButton = Key("Right", "向右看", 325, 1139, 303, 116, Paper, 39);
-        game.movePanel = Full("Moves", page);
-        for (int i = 0; i < 12; i++)
-        {
-            var move = CubeMove.AllMoves[i];
-            Key(move, move, (i / 2 - 2.5f) * 162, 1322 + (i % 2) * 164, 143, 139, i % 2 == 0 ? Blue : Ink, 53,
-                game.movePanel);
-        }
-        for (int i = 0; i < 6; i++)
-            Label("上下左右前後"[i].ToString(), 1610, 35, Muted, (i - 2.5f) * 162, 140);
-        game.undoButton = Key("Undo", "復原", -325, 1775, 303, 135, Paper);
-        game.hintButton = Key("Hint", "提示", 0, 1775, 303, 135, Sun);
-        game.restartButton = Key("Restart", "重來", 325, 1775, 303, 135, Paper);
+        swipe.orbit = orbit;
+        Label("難度", 110, 33, Muted, -338, 260);
+        Label("步數", 110, 33, Muted, 0, 260);
+        Label("時間", 110, 33, Muted, 338, 260);
+        game.levelText = Label("", 190, 53, Blue, -338, 340, true);
+        game.moveText = Label("", 190, 53, Ink, 0, 300, true);
+        game.timeText = Label("", 190, 53, Ink, 338, 320, true);
+        game.statusText = Label("", 1350, 43, Ink, 0, 1000, true);
+        game.arrow = Full("HintArrow", page).gameObject.AddComponent<HintArrow>();
+        game.arrow.cam = cam;
+        game.arrow.caption = Label("", 1350, 41, Blue, 0, 1000, true);
+        game.arrow.raycastTarget = false;
+        Label("拖曳空白處旋轉方塊　·　雙擊空白處回正", 1435, 34, Muted);
+        game.undoButton = Key("Undo", "復原", -310, 1600, 290, 136, Paper);
+        game.hintButton = Key("Hint", "提示", 0, 1600, 290, 136, Sun);
+        game.restartButton = Key("Restart", "重來", 310, 1600, 290, 136, Paper);
+        game.homeButton = Key("Home", "回首頁", -233, 1780, 443, 122, Paper, 40);
+        game.levelButton = Key("Level", "回關卡", 233, 1780, 443, 122, Paper, 40);
 
         // 確認鍵避開原本的回首頁和回關卡按鈕，連按兩下也不會直接退出。
         var box = Dialog("ConfirmDialog", 997, 570, out game.dialog);
@@ -185,9 +178,12 @@ public static partial class ProjectBuilder
         learn.cube = cube;
         learn.orbit = orbit;
         learn.title = Label("", 126, 68, Ink, 0, 980, true);
-        learn.left = Key("Left", "向左看", -342, 934, 272, 110, Paper, 38);
-        learn.right = Key("Right", "向右看", 342, 934, 272, 110, Paper, 38);
-        learn.step = Label("", 934, 39, Blue, 0, 380, true);
+        var swipe = page.gameObject.AddComponent<SwipeInput>();
+        swipe.cam = cam;
+        swipe.orbit = orbit;
+        swipe.lesson = learn;
+        Label("拖曳空白處旋轉視角", 939, 32, Muted, -176, 600);
+        learn.step = Label("", 939, 37, Blue, 301, 370, true);
         learn.formula = Label("", 1090, 49, Ink, 0, 1030, true);
         learn.body = Label("", 1270, 39, Muted, 0, 1020, false, null, 223);
         learn.previous = Key("Previous", "上一頁", -359, 1497, 242, 128, Paper, 38);
@@ -212,8 +208,8 @@ public static partial class ProjectBuilder
             shot.raycastTarget = false;
             string body =
                 i == 0
-                    ? "沿著外層色塊滑動，或按字母轉面。\n正對該面看，U 表示上面順時針轉 90°，\nU' 則是逆時針。中間層不能滑動。"
-                    : "換視角後，字母也會跟著改變。\n按「提示」查看下一步，再按對應字母。\n「復原」只退回你的操作，也會計步。";
+                    ? "在空白處拖曳，從任何角度看方塊。\n滑動色塊轉一層，從中心滑可轉中層。\n雙擊空白處回正，不會改變解題進度。"
+                    : "按「提示」，從箭尾沿箭頭滑動色塊。\n轉動視角時，箭頭會跟著調整。\n「復原」只退回你的操作，也會計步。";
             Label(body, 1436, 39, Ink, 0, 990, false, sheet, 230);
         }
         help.prevButton = Key("Previous", "上一頁", -228, 1710, 424, 140, Paper);

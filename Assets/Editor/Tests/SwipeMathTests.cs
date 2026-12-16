@@ -27,9 +27,15 @@ public class SwipeMathTests
         Assert.AreEqual("F", SwipeMath.SwipeToMove(Vector3.up, new Vector3(0, 1, -1), Vector3.right));
     }
     [Test]
-    public void MiddleColumn_ReturnsNull()
+    public void MiddleColumnAndRow_FollowDrag()
     {
-        Assert.IsNull(SwipeMath.SwipeToMove(Front, new Vector3(0, 0, -1), Vector3.up));
+        Assert.AreEqual("M'", SwipeMath.SwipeToMove(Front, Front, Vector3.up));
+        Assert.AreEqual("M", SwipeMath.SwipeToMove(Front, Front + Vector3.up, Vector3.down));
+        Assert.AreEqual("E", SwipeMath.SwipeToMove(Front, Front, Vector3.right));
+        Assert.AreEqual("E'", SwipeMath.SwipeToMove(Front, Front + Vector3.right, Vector3.left));
+        Assert.AreEqual("S", SwipeMath.SwipeToMove(Vector3.up, Vector3.up, Vector3.right));
+        Assert.AreEqual("S'", SwipeMath.SwipeToMove(Vector3.right, Vector3.right, Vector3.up));
+        Assert.IsNull(SwipeMath.SwipeToMove(Front, Front, Vector3.zero));
     }
     [Test]
     public void PickWorldDrag_ChoosesCloserAxis()

@@ -44,6 +44,16 @@ public class ScreenTests : LocalPlayFixture
                 yield return null;
                 yield return null;
                 Capture(scene + width, cam, rt);
+                if (scene == "Learn")
+                {
+                    var lesson = Object.FindObjectOfType<LearnPage>();
+                    lesson.next.onClick.Invoke();
+                    lesson.next.onClick.Invoke();
+                    Assert.AreEqual("中層轉動", lesson.title.text);
+                    Capture("LearnMiddle" + width, cam, rt);
+                    lesson.previous.onClick.Invoke();
+                    lesson.previous.onClick.Invoke();
+                }
                 if (scene == "Level")
                 {
                     var level = Object.FindObjectOfType<LevelPage>();
@@ -59,6 +69,7 @@ public class ScreenTests : LocalPlayFixture
                 if (scene == "Game")
                 {
                     var game = Object.FindObjectOfType<GameController>();
+                    Assert.AreEqual(5, layout.page.GetComponentsInChildren<Button>().Length);
                     string original = game.levelText.text;
                     game.levelText.text = "自訂 99 步";
                     Capture("CustomGame" + width, cam, rt);
@@ -67,8 +78,8 @@ public class ScreenTests : LocalPlayFixture
                     yield return new WaitForSeconds(0.45f);
                     var action = game.confirmButton.GetComponent<RectTransform>();
                     var nav = game.levelButton.GetComponent<RectTransform>();
-                    Assert.Less(nav.InverseTransformPoint(action.TransformPoint(action.rect.max)).y,
-                                nav.rect.yMin, "避免連點兩次回關卡就退出");
+                    Assert.Greater(nav.InverseTransformPoint(action.TransformPoint(action.rect.min)).y,
+                                   nav.rect.yMax, "避免連點兩次回關卡就退出");
                     Capture("Exit" + width, cam, rt);
                     game.continueButton.onClick.Invoke();
                     game.restartButton.onClick.Invoke();
@@ -100,9 +111,14 @@ public class ScreenTests : LocalPlayFixture
                 {
                     var game = Object.FindObjectOfType<GameController>();
                     game.hintButton.onClick.Invoke();
-                    game.flipButton.onClick.Invoke();
+                    game.orbit.transform.rotation = Quaternion.Euler(0, 90, 0);
                     yield return new WaitForSeconds(0.45f);
                     Capture("Hint", cam, rt);
+                    var mesh = game.arrow.canvasRenderer.GetMesh();
+                    Assert.IsNotNull(mesh);
+                    Assert.GreaterOrEqual(mesh.vertexCount, 14);
+                    Assert.IsTrue(game.arrow.rectTransform.rect.Contains(mesh.bounds.center), mesh.bounds.ToString());
+                    Assert.Greater(mesh.bounds.size.magnitude, 100, mesh.bounds.ToString());
                 }
                 cam.targetTexture = null;
                 RenderTexture.ReleaseTemporary(rt);

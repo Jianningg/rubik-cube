@@ -8,9 +8,9 @@ public class GameController : MonoBehaviour
 {
     public CubeRotator rotator;
     public CameraOrbit orbit;
-    public Transform movePanel;
-    public Button leftButton, rightButton, flipButton, restartButton, undoButton, hintButton;
-    public Text statusText, moveText, timeText, hintText, levelText;
+    public HintArrow arrow;
+    public Button restartButton, undoButton, hintButton;
+    public Text statusText, moveText, timeText, levelText;
     public GameTimer timer;
     public PlayFeedback feedback;
     public Button sameButton;
@@ -32,20 +32,10 @@ public class GameController : MonoBehaviour
     State state;
     readonly MoveHistory history = new MoveHistory();
     readonly System.Random rng = new System.Random();
-    bool Busy => rotator.IsBusy || orbit.IsBusy;
-    public bool CanSwipe => state == State.Playing && !Background && pending == Pending.None && !Busy;
+    public bool CanSwipe => state == State.Playing && !Background && pending == Pending.None && !rotator.IsBusy;
 
     void Start()
     {
-        foreach (var button in movePanel.GetComponentsInChildren<Button>())
-        {
-            string relative = button.name;
-            button.onClick.AddListener(
-                () => PlayerMove(ViewMapper.RelativeToWorld(relative, orbit.TargetRotation)));
-        }
-        leftButton.onClick.AddListener(() => View(orbit.TurnLeft));
-        rightButton.onClick.AddListener(() => View(orbit.TurnRight));
-        flipButton.onClick.AddListener(() => View(orbit.Flip));
         restartButton.onClick.AddListener(() => Ask(Pending.Restart));
         homeButton.onClick.AddListener(() => Ask(Pending.Home));
         levelButton.onClick.AddListener(() => Ask(Pending.Level));
@@ -84,19 +74,8 @@ public class GameController : MonoBehaviour
         levelText.text = GameData.Level;
         moveText.text = "0";
         timeText.text = "00:00";
-        statusText.text = "滑動色塊或按下方按鈕";
-        hintText.text = "";
+        ClearHint();
         state = State.Playing;
-    }
-
-    void View(System.Action turn)
-    {
-        if (!CanSwipe)
-            return;
-        turn();
-        // 提示留在畫面時也要跟著視角更新。
-        if (hintText.text != "")
-            ShowHint();
     }
 
     public void PlayerMove(string worldMove)
@@ -123,17 +102,15 @@ public class GameController : MonoBehaviour
         if (!CanSwipe || history.NextHint() == null)
             return;
         GameData.HintCount++;
-        ShowHint();
-    }
-    void ShowHint()
-    {
+        orbit.StopMotion();
         statusText.text = "";
-        hintText.text = "下一步：" + ViewMapper.WorldToRelative(history.NextHint(), orbit.TargetRotation);
+        arrow.Show(history.NextHint());
     }
+
     void ClearHint()
     {
-        statusText.text = "";
-        hintText.text = "";
+        statusText.text = "滑動色塊，轉動單層";
+        arrow.Show(null);
     }
 
     void Update()
@@ -143,7 +120,7 @@ public class GameController : MonoBehaviour
         if (Input.GetKeyDown(KeyCode.Escape))
             Back();
         // 等這一步計完分再顯示對話框。若已還原，直接結算。
-        if (state == State.Playing && pending != Pending.None && !dialog.activeSelf && !Busy)
+        if (state == State.Playing && pending != Pending.None && !dialog.activeSelf && !rotator.IsBusy)
             ShowDialog();
         if (timer.Running)
             timeText.text = GameTimer.Format(timer.Elapsed);
@@ -189,7 +166,7 @@ public class GameController : MonoBehaviour
         if (Background || state != State.Playing || pending != Pending.None)
             return;
         pending = action;
-        if (!Busy)
+        if (!rotator.IsBusy)
             ShowDialog();
     }
 

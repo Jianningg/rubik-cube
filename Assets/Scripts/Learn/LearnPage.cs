@@ -8,33 +8,25 @@ public class LearnPage : MonoBehaviour
     public CubeRotator cube;
     public CameraOrbit orbit;
     public Text title, body, formula, step;
-    public Button previous, next, demo, reset, left, right;
+    public Button previous, next, demo, reset;
     int page;
-    bool playing;
+    public bool Playing { get; private set; }
 
     void Start()
     {
         previous.onClick.AddListener(() => Show(page - 1));
         next.onClick.AddListener(() => Show(page + 1));
         demo.onClick.AddListener(() => {
-            if (!playing && !orbit.IsBusy)
+            if (!Playing)
                 StartCoroutine(Play());
         });
         reset.onClick.AddListener(() => Show(page));
-        left.onClick.AddListener(() => {
-            if (!playing)
-                orbit.TurnLeft();
-        });
-        right.onClick.AddListener(() => {
-            if (!playing)
-                orbit.TurnRight();
-        });
         Show(0);
     }
 
     void Show(int index)
     {
-        if (playing || index < 0 || index >= LessonData.Titles.Length)
+        if (Playing || index < 0 || index >= LessonData.Titles.Length)
             return;
         page = index;
         title.text = LessonData.Titles[page];
@@ -48,14 +40,14 @@ public class LearnPage : MonoBehaviour
 
     void SetControls(bool active)
     {
-        demo.interactable = reset.interactable = left.interactable = right.interactable = active;
+        demo.interactable = reset.interactable = active;
         previous.interactable = active && page > 0;
         next.interactable = active && page < LessonData.Titles.Length - 1;
     }
 
     IEnumerator Play()
     {
-        playing = true;
+        Playing = true;
         SetControls(false);
         orbit.ResetView();
         cube.Restore();
@@ -72,7 +64,7 @@ public class LearnPage : MonoBehaviour
             yield return new WaitForSeconds(0.3f);
         }
         step.text = "示範完成";
-        playing = false;
+        Playing = false;
         SetControls(true);
     }
 }
